@@ -12,6 +12,19 @@ struct DirEntry {
 	string name;
 };
 
+static size_t compute_size(const string& dir) {
+	size_t output = 0ull;
+	for (fs::directory_entry entry : fs::directory_iterator(dir)) {
+		if (entry.is_directory()) {
+			output += compute_size(entry.path().u8string());
+		}
+		else {
+			output += (size_t)entry.file_size();
+		}
+	}
+	return output;
+}
+
 int main(int argc, char** argv) {
 	auto files = vector<fs::directory_entry>();
 	auto dirs = vector<DirEntry>();
@@ -21,7 +34,7 @@ int main(int argc, char** argv) {
 			files.emplace_back(entry);
 		}
 		else if (entry.is_directory()) {
-			dirs.emplace_back(DirEntry{0ull, entry.path().filename().u8string()});
+			dirs.emplace_back(DirEntry{compute_size(entry.path().u8string()), entry.path().filename().u8string()});
 		}
 		else {
 			others.emplace_back(entry);
@@ -37,14 +50,14 @@ int main(int argc, char** argv) {
 #endif
 	cout << "\033[94m";
 	for (const auto& [size, name] : dirs) {
-		cout << name << "\n";
+		cout << size << "\t\t" << name << "\n";
 	}
 	cout << "\033[0m" << "\033[95m";
-	for (auto& other : others) {
-		cout << other.path().filename().u8string() << "\n";
+	for (const auto& other : others) {
+		cout << 0 << "\t\t" << other.path().filename().u8string() << "\n";
 	}
 	cout << "\033[0m";
-	for (auto& file : files) {
-		cout << file.path().filename().u8string() << "\n";
+	for (const auto& file : files) {
+		cout << 0 << "\t\t" << file.path().filename().u8string() << "\n";
 	}
 }
