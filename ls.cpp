@@ -22,6 +22,11 @@ int main(int argc, char** argv) {
 			others.emplace_back(entry);
 		}
 	}
+	if (files.empty() && dirs.empty() && others.empty()) {
+		cout << "Empty" << endl;
+		return 0;
+	}
+
 #ifdef _WIN32
 	SetConsoleOutputCP(65001);
 #endif
