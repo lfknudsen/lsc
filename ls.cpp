@@ -1,8 +1,8 @@
-#include <fcntl.h>      // for _setmode
-#include <io.h>         // for _setmode
-#include <stdio.h>      // for _fileno
 #include <iostream>
 #include <filesystem>
+#ifdef _WIN32
+	#include <windows.h>
+#endif
 
 using namespace std;
 namespace fs = std::filesystem;
@@ -23,18 +23,18 @@ int main(int argc, char** argv) {
 		}
 	}
 #ifdef _WIN32
-	_setmode(_fileno(stdout), _O_U16TEXT);
+	SetConsoleOutputCP(65001);
 #endif
-	wcout << "\033[94m";
+	cout << "\033[94m";
 	for (auto& dir : dirs) {
-		wcout << dir.path() << "\n";
+		cout << dir.path().filename().u8string() << "\n";
 	}
-	wcout << "\033[0m";
+	cout << "\033[0m" << "\033[95m";
 	for (auto& other : others) {
-		wcout << other.path() << "\n";
+		cout << other.path().filename().u8string() << "\n";
 	}
+	cout << "\033[0m";
 	for (auto& file : files) {
-		auto str = wstring(file.path());
-		wcout << str << "\n";
+		cout << file.path().filename().u8string() << "\n";
 	}
 }
