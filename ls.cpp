@@ -8,15 +8,15 @@ using namespace std;
 namespace fs = std::filesystem;
 
 int main(int argc, char** argv) {
-	auto files = std::vector<fs::directory_entry>();
-	auto dirs = std::vector<fs::directory_entry>();
-	auto others = std::vector<fs::directory_entry>();
+	auto files = vector<fs::directory_entry>();
+	auto dirs = vector<tuple<size_t, string>>();
+	auto others = vector<fs::directory_entry>();
 	for (fs::directory_entry entry : fs::directory_iterator(".")) {
 		if (entry.is_regular_file()) {
 			files.emplace_back(entry);
 		}
 		else if (entry.is_directory()) {
-			dirs.emplace_back(entry);
+			dirs.emplace_back(tuple<size_t, string>(0ull, entry.path().filename().u8string()));
 		}
 		else {
 			others.emplace_back(entry);
@@ -31,8 +31,8 @@ int main(int argc, char** argv) {
 	SetConsoleOutputCP(65001);
 #endif
 	cout << "\033[94m";
-	for (auto& dir : dirs) {
-		cout << dir.path().filename().u8string() << "\n";
+	for (const auto& [size, name] : dirs) {
+		cout << name << "\n";
 	}
 	cout << "\033[0m" << "\033[95m";
 	for (auto& other : others) {
