@@ -7,16 +7,21 @@
 using namespace std;
 namespace fs = std::filesystem;
 
+struct DirEntry {
+	size_t size;
+	string name;
+};
+
 int main(int argc, char** argv) {
 	auto files = vector<fs::directory_entry>();
-	auto dirs = vector<tuple<size_t, string>>();
+	auto dirs = vector<DirEntry>();
 	auto others = vector<fs::directory_entry>();
 	for (fs::directory_entry entry : fs::directory_iterator(".")) {
 		if (entry.is_regular_file()) {
 			files.emplace_back(entry);
 		}
 		else if (entry.is_directory()) {
-			dirs.emplace_back(tuple<size_t, string>(0ull, entry.path().filename().u8string()));
+			dirs.emplace_back(DirEntry{0ull, entry.path().filename().u8string()});
 		}
 		else {
 			others.emplace_back(entry);
