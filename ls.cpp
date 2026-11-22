@@ -35,8 +35,9 @@ LS_API void print_usage(ostream& out = cout) {
 		 << "List directory contents with sizes.\n"
 		 << "\n"
 		 << "Options:\n"
-		 << "  -h, --help    Show this help message and exit\n"
+ 		<< "  -h, --help    Show this help message and exit\n"
 		 << "  -f, --files   List only regular files\n"
+		 << "  -d, --dirs    List only directories\n"
 		 << "\n"
 		 << "Arguments:\n"
 		 << "  DIRECTORY     Directories to list (default: current directory)\n";
@@ -100,6 +101,7 @@ int main(int argc, char** argv) {
 	// Parse command-line arguments: handle help flags, reject unknown options
 	vector<string> path_args{};
 	bool files_only = false;
+	bool dirs_only = false;
 	for (int i = 1; i < argc; ++i) {
 		const string arg = argv[i];
 		if (arg == "-h" || arg == "--help") {
@@ -108,6 +110,10 @@ int main(int argc, char** argv) {
 		}
 		if (arg == "-f" || arg == "--files") {
 			files_only = true;
+			continue;
+		}
+		if (arg == "-d" || arg == "--dirs") {
+			dirs_only = true;
 			continue;
 		}
 		if (arg[0] == '-') {
@@ -168,14 +174,19 @@ int main(int argc, char** argv) {
 			for (const auto& [size, name] : dirs) {
 				cout << right << setw(10) << format_size(size) << "  " << left << name << "\n";
 			}
-			cout << "\033[0m" << "\033[95m";
+			cout << "\033[0m";
+		}
+		if (!dirs_only) {
+			for (const auto& [size, name] : files) {
+				cout << right << setw(10) << format_size(size) << "  " << left << name << "\n";
+			}
+		}
+		if (!files_only && !dirs_only) {
+			cout << "\033[95m";
 			for (const auto& [size, name] : others) {
 				cout << right << setw(10) << format_size(size) << "  " << left << name << "\n";
 			}
 			cout << "\033[0m";
-		}
-		for (const auto& [size, name] : files) {
-			cout << right << setw(10) << format_size(size) << "  " << left << name << "\n";
 		}
 		cout << "\033[0m";
 	}
