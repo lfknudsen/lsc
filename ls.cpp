@@ -30,11 +30,16 @@ static uintmax_t compute_size(const string& dir) {
 }
 
 int main(int argc, char** argv) {
+	char* dir = ".";
+	if (argc >= 2) {
+		dir = argv[1];
+	}
+
 	try {
 		vector<DirEntry> files{};
 		vector<DirEntry> dirs{};
 		vector<DirEntry> others{};
-		for (fs::directory_entry entry : fs::directory_iterator(".")) {
+		for (fs::directory_entry entry : fs::directory_iterator(dir)) {
 			if (entry.is_regular_file()) {
 				files.push_back({entry.file_size(), entry.path().filename().u8string()});
 			}
