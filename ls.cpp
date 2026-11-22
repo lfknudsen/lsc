@@ -1,9 +1,10 @@
-#include <iostream>
-#include <filesystem>
 #include <cstdint>
+#include <filesystem>
 #include <iomanip>
+#include <iostream>
 #include <sstream>
 #include <string>
+#include <algorithm>
 #ifdef _WIN32
 	#include <windows.h>
 #endif
@@ -16,8 +17,8 @@ struct DirEntry {
 	string name;
 };
 
-static void print_usage() {
-	cout << "Usage: lsc [OPTIONS] [DIRECTORY]\n"
+static void print_usage(ostream& out = cout) {
+	out << "Usage: lsc [OPTIONS] [DIRECTORY]\n"
 		 << "\n"
 		 << "List directory contents with sizes.\n"
 		 << "\n"
@@ -52,11 +53,12 @@ static string format_size(uintmax_t bytes) {
 		size /= 1024.0;
 		++index;
 	}
-	if (index == 0) {
-		return to_string(bytes) + "  B";
-	}
 	ostringstream oss;
-	oss << fixed << setprecision(2) << size << " " << units[index];
+	if (index == 0) {
+		oss << bytes << "  B";
+	} else {
+		oss << fixed << setprecision(2) << size << " " << units[index];
+	}
 	return oss.str();
 }
 
@@ -70,13 +72,25 @@ int main(int argc, char** argv) {
 		}
 		if (arg[0] == '-') {
 			cerr << "Error: Unknown option: " << arg << "\n";
-			print_usage();
+			print_usage(cerr);
 			return 1;
 		}
 		dir = arg;
 	}
 
 	try {
+#ifdef _WIN32
+		SetConsoleOutputCP(65001);
+		{
+			HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
+			DWORD mode;
+			if (GetConsoleMode(hOut, &mode)) {
+				mode |= ENABLE_VIRTUAL_TERMINAL_PROCESSING;
+				SetConsoleMode(hOut, mode);
+			}
+		}
+#endif
+
 		vector<DirEntry> files{};
 		vector<DirEntry> dirs{};
 		vector<DirEntry> others{};
@@ -96,18 +110,11 @@ int main(int argc, char** argv) {
 			return 0;
 		}
 
-#ifdef _WIN32
-		SetConsoleOutputCP(65001);
-		{
-			HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
-			DWORD mode;
-			if (GetConsoleMode(hOut, &mode)) {
-				mode |= ENABLE_VIRTUAL_TERMINAL_PROCESSING;
-				SetConsoleMode(hOut, mode);
-			}
-		}
-#endif
- 	cout << "\033[94m";
+		sort(dirs.begin(), dirs.end(), [](const DirEntry& a, const DirEntry& b) { return a.name < b.name; });
+		sort(files.begin(), files.end(), [](const DirEntry& a, const DirEntry& b) { return a.name < b.name; });
+		sort(others.begin(), others.end(), [](const DirEntry& a, const DirEntry& b) { return a.name < b.name; });
+
+		cout << "\033[94m";
 		for (const auto& [size, name] : dirs) {
 			cout << right << setw(10) << format_size(size) << "  " << left << name << "\n";
 		}
@@ -119,6 +126,7 @@ int main(int argc, char** argv) {
 		for (const auto& [size, name] : files) {
 			cout << right << setw(10) << format_size(size) << "  " << left << name << "\n";
 		}
+		cout << "\033[0m";
 	}
 	catch (const std::exception& e) {
 		cerr << "Error: " << e.what() << "\n";
