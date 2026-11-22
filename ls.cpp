@@ -136,52 +136,108 @@ LS_API string format_size(uintmax_t bytes) {
 
 #ifndef LS_TEST
 
+// Flags set by process_short_option
+static bool files_only = false;
+static bool dirs_only = false;
+static bool sort_by_size_desc = false;
+static bool sort_by_size_asc = false;
+static bool sort_by_name_desc = false;
+static bool sort_by_time_desc = false;
+static bool sort_by_time_asc = false;
+
+// Process a single short option character
+static void process_short_option(char opt, ostream& err = cerr) {
+	switch (opt) {
+		case 'h':
+			print_usage();
+			exit(0);
+		case 'f':
+			files_only = true;
+			break;
+		case 'd':
+			dirs_only = true;
+			break;
+		case 'S':
+			sort_by_size_desc = true;
+			break;
+		case 's':
+			sort_by_size_asc = true;
+			break;
+		case 'A':
+			sort_by_name_desc = true;
+			break;
+		case 'T':
+			sort_by_time_desc = true;
+			break;
+		case 't':
+			sort_by_time_asc = true;
+			break;
+		default:
+			err << "Error: Unknown option: -" << opt << "\n";
+			print_usage(err);
+			exit(1);
+	}
+}
+
 int main(int argc, char** argv) {
-	// Parse command-line arguments: handle help flags, reject unknown options
+	// Parse command-line arguments: POSIX-compliant short option bundling
 	vector<string> path_args{};
-	bool files_only = false;
-	bool dirs_only = false;
-	bool sort_by_size_desc = false;
-	bool sort_by_size_asc = false;
-	bool sort_by_name_desc = false;
-	bool sort_by_time_desc = false;
-	bool sort_by_time_asc = false;
+	bool end_of_options = false;
 	for (int i = 1; i < argc; ++i) {
 		const string arg = argv[i];
-		if (arg == "-h" || arg == "--help") {
+		// End of options: treat all remaining args as paths
+		if (!end_of_options && arg == "--") {
+			end_of_options = true;
+			continue;
+		}
+		// After --, everything is a path argument
+		if (end_of_options) {
+			path_args.push_back(arg);
+			continue;
+		}
+		// Long options
+		if (arg == "--help") {
 			print_usage();
 			return 0;
 		}
-		if (arg == "-f" || arg == "--files") {
+		if (arg == "--files") {
 			files_only = true;
 			continue;
 		}
-		if (arg == "-d" || arg == "--dirs") {
+		if (arg == "--dirs") {
 			dirs_only = true;
 			continue;
 		}
-		if (arg == "-S" || arg == "--sort-size-desc") {
+		if (arg == "--sort-size-desc") {
 			sort_by_size_desc = true;
 			continue;
 		}
-		if (arg == "-s" || arg == "--sort-size") {
+		if (arg == "--sort-size") {
 			sort_by_size_asc = true;
 			continue;
 		}
-		if (arg == "-A" || arg == "--sort-name-desc") {
+		if (arg == "--sort-name-desc") {
 			sort_by_name_desc = true;
 			continue;
 		}
-		if (arg == "-T" || arg == "--sort-time-desc") {
+		if (arg == "--sort-time-desc") {
 			sort_by_time_desc = true;
 			continue;
 		}
-		if (arg == "-t" || arg == "--sort-time") {
+		if (arg == "--sort-time") {
 			sort_by_time_asc = true;
 			continue;
 		}
-		if (arg[0] == '-') {
-			cerr << "Error: Unknown option: " << arg << "\n";
+		// Short options: support POSIX bundling (e.g. -sf = -s -f)
+		if (arg[0] == '-' && arg[1] != '\0' && arg[1] != '-') {
+			for (size_t j = 1; j < arg.size(); ++j) {
+				process_short_option(arg[j]);
+			}
+			continue;
+		}
+		// Reject bare '-' as an option
+		if (arg == "-") {
+			cerr << "Error: Unknown option: -\n";
 			print_usage(cerr);
 			return 1;
 		}
