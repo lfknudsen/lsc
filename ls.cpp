@@ -1,10 +1,12 @@
+#include <algorithm>
 #include <cstdint>
 #include <filesystem>
+#include <future>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
 #include <string>
-#include <algorithm>
+#include <thread>
 #ifdef _WIN32
 	#include <windows.h>
 #endif
@@ -38,22 +40,39 @@ LS_API void print_usage(ostream& out = cout) {
 
 LS_API uintmax_t compute_size(const string& dir) {
 	uintmax_t total_size = 0ull;
-	for (fs::directory_entry entry : fs::directory_iterator(dir)) {
+	vector<string> subdirs;
+	// First pass: sum file sizes and collect subdirectory paths
+	for (const fs::directory_entry& entry : fs::directory_iterator(dir)) {
 		if (entry.is_symlink()) {
 			continue;
 		}
 		if (entry.is_directory()) {
-			total_size += compute_size(entry.path().u8string());
+			subdirs.emplace_back(entry.path().u8string());
 		}
 		else {
 			total_size += entry.file_size();
+		}
+	}
+	// A single subdirectory is processed sequentially to avoid thread overhead
+	if (subdirs.size() == 1) {
+		total_size += compute_size(subdirs[0]);
+	}
+	else {
+		// Launch each subdirectory on a separate thread for parallel processing
+		vector<future<uintmax_t>> futures;
+		for (const string& sub : subdirs) {
+			futures.emplace_back(async(launch::async, compute_size, sub));
+		}
+		// Collect results from all threads and add to the running total
+		for (auto& f : futures) {
+			total_size += f.get();
 		}
 	}
 	return total_size;
 }
 
 LS_API string format_size(uintmax_t bytes) {
-	const char* units[] = { "B", "KB", "MB", "GB", "TB" };
+	const char* const units[] = { "B", "KB", "MB", "GB", "TB" };
 	int index = 0;
 	double size = static_cast<double>(bytes);
 	while (size >= 1024.0 && index < 4) {
@@ -74,7 +93,7 @@ LS_API string format_size(uintmax_t bytes) {
 int main(int argc, char** argv) {
 	vector<string> path_args{};
 	for (int i = 1; i < argc; ++i) {
-		string arg = argv[i];
+		const string arg = argv[i];
 		if (arg == "-h" || arg == "--help") {
 			print_usage();
 			return 0;
@@ -107,7 +126,7 @@ int main(int argc, char** argv) {
 		vector<DirEntry> dirs{};
 		vector<DirEntry> others{};
 		for (const string& dir : path_args) {
-			for (fs::directory_entry entry : fs::directory_iterator(dir)) {
+			for (const fs::directory_entry& entry : fs::directory_iterator(dir)) {
 				if (entry.is_regular_file()) {
 					files.push_back({entry.file_size(), entry.path().filename().u8string()});
 				}
