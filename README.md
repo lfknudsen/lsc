@@ -36,6 +36,8 @@ C++17 compliant compiler (MSVC with Visual Studio 2022).
 
 ## See also
 
+[Gaze](https://github.com/lfknudsen/gaze): Lists video files with their resolution, bit-rate, and frame-rate.
+
 [Lsf](https://github.com/lfknudsen/lsf): A similar directory listing tool written in F#.
 
 [LS Plus](https://github.com/lfknudsen/ls_plus): Another minimal `ls` alternative written in C.
