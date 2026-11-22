@@ -33,13 +33,13 @@ int main(int argc, char** argv) {
 		auto others = vector<DirEntry>();
 		for (fs::directory_entry entry : fs::directory_iterator(".")) {
 			if (entry.is_regular_file()) {
- 			files.emplace_back(DirEntry{entry.file_size(), entry.path().filename().u8string()});
+				files.push_back({entry.file_size(), entry.path().filename().u8string()});
 			}
 			else if (entry.is_directory()) {
-				dirs.emplace_back(DirEntry{compute_size(entry.path().u8string()), entry.path().filename().u8string()});
+				dirs.push_back({compute_size(entry.path().u8string()), entry.path().filename().u8string()});
 			}
 			else {
- 			others.emplace_back(DirEntry{entry.file_size(), entry.path().filename().u8string()});
+				others.push_back({entry.file_size(), entry.path().filename().u8string()});
 			}
 		}
 		if (files.empty() && dirs.empty() && others.empty()) {
