@@ -7,21 +7,9 @@ else
 	PLATFORM = $(shell uname -s)
 endif
 
-# Compiler and flags per platform
-ifeq ($(PLATFORM),windows)
-	CXX = cl
-	CXXFLAGS = /std:c++17 /EHsc /Itest
-	SUFFIX = .exe
-else
-	CXX = c++
-	CXXFLAGS = -std=c++17 -pthread -Itest
-	SUFFIX =
-	RUN = ./
-endif
-
 # Targets
-TARGET = lsc$(SUFFIX)
-TEST_TARGET = test/tests$(SUFFIX)
+TARGET = lsc.exe
+TEST_TARGET = test/tests.exe
 
 .PHONY: all test clean
 
@@ -29,23 +17,23 @@ all: $(TARGET)
 
 $(TARGET): ls.cpp
 ifeq ($(PLATFORM),windows)
-	$(CXX) $(CXXFLAGS) ls.cpp /Fe:$(TARGET)
+	msbuild lsc.vcxproj /p:Configuration=Debug /p:Platform=x64
 else
-	$(CXX) $(CXXFLAGS) ls.cpp -o $(TARGET)
+	c++ -std=c++17 -pthread ls.cpp -o lsc
 endif
 
 test: $(TEST_TARGET) | $(TARGET)
 ifeq ($(PLATFORM),windows)
 	$(TEST_TARGET)
 else
-	$(RUN)$(TEST_TARGET)
+	./$(TEST_TARGET:%.exe=%)
 endif
 
 $(TEST_TARGET): test/tests.cpp ls.cpp test/test.hpp
 ifeq ($(PLATFORM),windows)
-	$(CXX) $(CXXFLAGS) test/tests.cpp /Fe:$(TEST_TARGET)
+	msbuild test\lsc_tests.vcxproj /p:Configuration=Debug /p:Platform=x64
 else
-	$(CXX) $(CXXFLAGS) test/tests.cpp -o $(TEST_TARGET)
+	c++ -std=c++17 -pthread -I test test/tests.cpp -o test/tests
 endif
 
 clean:
@@ -53,5 +41,5 @@ ifeq ($(PLATFORM),windows)
 	-del /q $(TARGET)
 	-del /q $(TEST_TARGET)
 else
-	rm -f $(TARGET) $(TEST_TARGET)
+	rm -f lsc test/tests
 endif

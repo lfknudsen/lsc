@@ -6,18 +6,16 @@ categorized by type and colour-coded for quick scanning.
 ## Compile
 
 ```
-cl /std:c++17 /EHsc ls.cpp /Fe:lsc.exe
+msbuild lsc.vcxproj /p:Configuration=Debug /p:Platform=x64
 ```
 
 Or, open `lsc.sln` in Visual Studio 2022 and build the solution.
 
-The compiled binary is placed in `x64\Debug\lsc.exe`.
-
 ## Tests
 
 ```
-cl /std:c++17 /EHsc /I test test/tests.cpp /Fe:test/tests.exe
-.\test\tests.exe
+msbuild test\lsc_tests.vcxproj /p:Configuration=Debug /p:Platform=x64
+.\tests.exe
 ```
 
 ## Usage
