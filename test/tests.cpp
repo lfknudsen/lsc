@@ -1,12 +1,36 @@
 #define LS_TEST
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
-#include <thread>
-#include <chrono>
 #ifdef _WIN32
 #include <windows.h>
 #endif
 #include "../ls.cpp"
+
+// Helper to run the lsc executable and capture stdout, cross-platform
+static string run_lsc(const string& args) {
+#ifdef _WIN32
+	string cmd = "cmd /c \"lsc.exe " + args + "\"";
+	FILE* pipe = _popen(cmd.c_str(), "r");
+#else
+	string cmd = "./lsc " + args;
+	FILE* pipe = popen(cmd.c_str(), "r");
+#endif
+	if (!pipe) {
+		throw runtime_error("failed to run lsc");
+	}
+	char buffer[256];
+	string output;
+	while (fgets(buffer, sizeof(buffer), pipe) != nullptr) {
+		output += buffer;
+	}
+#ifdef _WIN32
+	_pclose(pipe);
+#else
+	pclose(pipe);
+#endif
+	return output;
+}
 
 #include "test.hpp"
 
@@ -258,6 +282,14 @@ void test_print_usage_contains_files_option() {
 	assert_true(output.find("--files") != string::npos, "--files option present");
 }
 
+void test_print_usage_contains_dirs_option() {
+	ostringstream oss;
+	print_usage(oss);
+	string output = oss.str();
+	assert_true(output.find("-d") != string::npos, "-d option present");
+	assert_true(output.find("--dirs") != string::npos, "--dirs option present");
+}
+
 // ---------------------------------------------------------------------------
 // --files flag integration tests
 // ---------------------------------------------------------------------------
@@ -270,18 +302,7 @@ void test_files_flag_shows_only_files() {
 		ofstream f(tmp / "file.txt");
 		f.write("hello", 5);
 	}
-	// Run lsc.exe with --files flag
-	string cmd = "cmd /c \"\"lsc.exe\" --files \"" + tmp.u8string() + "\"\"";
-	auto pipe = _popen(cmd.c_str(), "r");
-	if (!pipe) {
-		throw runtime_error("failed to run lsc.exe --files");
-	}
-	char buffer[256];
-	string output;
-	while (fgets(buffer, sizeof(buffer), pipe) != nullptr) {
-		output += buffer;
-	}
-	_pclose(pipe);
+	string output = run_lsc("--files \"" + tmp.u8string() + "\"");
 	fs::remove_all(tmp);
 	// Output should contain the file but not the directory
 	assert_true(output.find("file.txt") != string::npos, "output contains file.txt");
@@ -296,17 +317,7 @@ void test_files_flag_short_option() {
 		ofstream f(tmp / "file.txt");
 		f.write("hello", 5);
 	}
-	string cmd = "cmd /c \"\"lsc.exe\" -f \"" + tmp.u8string() + "\"\"";
-	auto pipe = _popen(cmd.c_str(), "r");
-	if (!pipe) {
-		throw runtime_error("failed to run lsc.exe -f");
-	}
-	char buffer[256];
-	string output;
-	while (fgets(buffer, sizeof(buffer), pipe) != nullptr) {
-		output += buffer;
-	}
-	_pclose(pipe);
+	string output = run_lsc("-f \"" + tmp.u8string() + "\"");
 	fs::remove_all(tmp);
 	assert_true(output.find("file.txt") != string::npos, "output contains file.txt");
 	assert_true(output.find("subdir") == string::npos, "output does not contain subdir");
@@ -320,17 +331,7 @@ void test_without_files_flag_shows_dirs() {
 		ofstream f(tmp / "file.txt");
 		f.write("hello", 5);
 	}
-	string cmd = "cmd /c \"\"lsc.exe\" \"" + tmp.u8string() + "\"\"";
-	auto pipe = _popen(cmd.c_str(), "r");
-	if (!pipe) {
-		throw runtime_error("failed to run lsc.exe");
-	}
-	char buffer[256];
-	string output;
-	while (fgets(buffer, sizeof(buffer), pipe) != nullptr) {
-		output += buffer;
-	}
-	_pclose(pipe);
+	string output = run_lsc("\"" + tmp.u8string() + "\"");
 	fs::remove_all(tmp);
 	// Output should contain both the file and the directory
 	assert_true(output.find("file.txt") != string::npos, "output contains file.txt");
@@ -341,19 +342,66 @@ void test_files_flag_empty_dir() {
 	// --files on an empty directory should print "Empty"
 	fs::path tmp = fs::temp_directory_path() / "lsc_test_files_empty";
 	fs::create_directories(tmp);
-	string cmd = "cmd /c \"\"lsc.exe\" --files \"" + tmp.u8string() + "\"\"";
-	auto pipe = _popen(cmd.c_str(), "r");
-	if (!pipe) {
-		throw runtime_error("failed to run lsc.exe --files on empty dir");
-	}
-	char buffer[256];
-	string output;
-	while (fgets(buffer, sizeof(buffer), pipe) != nullptr) {
-		output += buffer;
-	}
-	_pclose(pipe);
+	string output = run_lsc("--files \"" + tmp.u8string() + "\"");
 	fs::remove_all(tmp);
 	assert_true(output.find("Empty") != string::npos, "empty directory with --files prints Empty");
+}
+
+// ---------------------------------------------------------------------------
+// --dirs flag integration tests
+// ---------------------------------------------------------------------------
+
+void test_dirs_flag_shows_only_dirs() {
+	// Create a temporary directory with a file and a subdirectory
+	fs::path tmp = fs::temp_directory_path() / "lsc_test_dirs_flag";
+	fs::create_directories(tmp / "subdir");
+	{
+		ofstream f(tmp / "file.txt");
+		f.write("hello", 5);
+	}
+	string output = run_lsc("--dirs \"" + tmp.u8string() + "\"");
+	fs::remove_all(tmp);
+	// Output should contain the directory but not the file
+	assert_true(output.find("subdir") != string::npos, "output contains subdir");
+	assert_true(output.find("file.txt") == string::npos, "output does not contain file.txt");
+}
+
+void test_dirs_flag_short_option() {
+	// Same as above but with -d short flag
+	fs::path tmp = fs::temp_directory_path() / "lsc_test_d_flag";
+	fs::create_directories(tmp / "subdir");
+	{
+		ofstream f(tmp / "file.txt");
+		f.write("hello", 5);
+	}
+	string output = run_lsc("-d \"" + tmp.u8string() + "\"");
+	fs::remove_all(tmp);
+	assert_true(output.find("subdir") != string::npos, "output contains subdir");
+	assert_true(output.find("file.txt") == string::npos, "output does not contain file.txt");
+}
+
+void test_without_dirs_flag_shows_files() {
+	// Without --dirs, files should appear in output
+	fs::path tmp = fs::temp_directory_path() / "lsc_test_no_dirs_flag";
+	fs::create_directories(tmp / "subdir");
+	{
+		ofstream f(tmp / "file.txt");
+		f.write("hello", 5);
+	}
+	string output = run_lsc("\"" + tmp.u8string() + "\"");
+	fs::remove_all(tmp);
+	// Output should contain both the file and the directory
+	assert_true(output.find("file.txt") != string::npos, "output contains file.txt");
+	assert_true(output.find("subdir") != string::npos, "output contains subdir");
+}
+
+void test_dirs_flag_empty_dir() {
+	// --dirs on an empty directory should print "Empty"
+	fs::path tmp = fs::temp_directory_path() / "lsc_test_dirs_empty";
+	fs::create_directories(tmp);
+	string output = run_lsc("--dirs \"" + tmp.u8string() + "\"");
+	fs::remove_all(tmp);
+	assert_true(output.find("Empty") != string::npos, "empty directory with --dirs prints Empty");
 }
 
 // ---------------------------------------------------------------------------
@@ -453,12 +501,19 @@ int main() {
 	run("contains help option",[]{ test_print_usage_contains_help_option(); });
 	run("contains directory arg",[]{ test_print_usage_contains_directory_arg(); });
 	run("contains files option",[]{ test_print_usage_contains_files_option(); });
+	run("contains dirs option",[]{ test_print_usage_contains_dirs_option(); });
 
 	cout << "\n\033[1m--files flag\033[0m\n";
 	run("shows only files",       []{ test_files_flag_shows_only_files(); });
 	run("short -f option",        []{ test_files_flag_short_option(); });
 	run("without flag shows dirs",[]{ test_without_files_flag_shows_dirs(); });
 	run("empty directory",        []{ test_files_flag_empty_dir(); });
+
+	cout << "\n\033[1m--dirs flag\033[0m\n";
+	run("shows only dirs",        []{ test_dirs_flag_shows_only_dirs(); });
+	run("short -d option",        []{ test_dirs_flag_short_option(); });
+	run("without flag shows files",[]{ test_without_dirs_flag_shows_files(); });
+	run("empty directory",        []{ test_dirs_flag_empty_dir(); });
 
 	cout << "\n\033[1mDirEntry\033[0m\n";
 	run("aggregate init",       []{ test_direntry_aggregate_init(); });
