@@ -13,6 +13,18 @@ struct DirEntry {
 	string name;
 };
 
+static void print_usage() {
+	cout << "Usage: lsc [OPTIONS] [DIRECTORY]\n"
+		 << "\n"
+		 << "List directory contents with sizes.\n"
+		 << "\n"
+		 << "Options:\n"
+		 << "  -h, --help    Show this help message and exit\n"
+		 << "\n"
+		 << "Arguments:\n"
+		 << "  DIRECTORY     Directory to list (default: current directory)\n";
+}
+
 static uintmax_t compute_size(const string& dir) {
 	uintmax_t output = 0ull;
 	for (fs::directory_entry entry : fs::directory_iterator(dir)) {
@@ -30,9 +42,19 @@ static uintmax_t compute_size(const string& dir) {
 }
 
 int main(int argc, char** argv) {
-	char* dir = ".";
-	if (argc >= 2) {
-		dir = argv[1];
+	string dir = ".";
+	for (int i = 1; i < argc; ++i) {
+		string arg = argv[i];
+		if (arg == "-h" || arg == "--help") {
+			print_usage();
+			return 0;
+		}
+		if (arg[0] == '-') {
+			cerr << "Error: Unknown option: " << arg << "\n";
+			print_usage();
+			return 1;
+		}
+		dir = arg;
 	}
 
 	try {
