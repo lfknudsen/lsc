@@ -63,11 +63,11 @@ LS_API void print_usage(ostream& out = cout) {
  		<< "  -h, --help            Show this help message and exit\n"
  		<< "  -f, --files           List only regular files\n"
  		<< "  -d, --dirs            List only directories\n"
-  		<< "  -S, --sort-size-desc  Sort by size descending (largest first)\n"
-  		<< "  -s, --sort-size       Sort by size ascending (smallest first)\n"
+		<< "  -s, --sort-size       Sort by size ascending (smallest first)\n"
+		<< "  -S, --sort-size-desc  Sort by size descending (largest first)\n"
   		<< "  -A, --sort-name-desc  Sort by name descending (reverse alpha)\n"
-  		<< "  -T, --sort-time-desc  Sort by time descending (newest first)\n"
-  		<< "  -t, --sort-time       Sort by time ascending (oldest first)\n"
+		<< "  -t, --sort-time       Sort by time ascending (oldest first)\n"
+		<< "  -T, --sort-time-desc  Sort by time descending (newest first)\n"
 		<< "\n"
 		<< "Arguments:\n"
 		<< "  DIRECTORY     Directories to list (default: current directory)\n";
@@ -117,12 +117,17 @@ static void sort_all(vector<DirEntry>& dirs, vector<DirEntry>& files,
 
 // Format byte count as a human-readable string (e.g. "1.50 MB"), capped at TB
 LS_API string format_size(uintmax_t bytes) {
+#ifdef _WIN32
+	constexpr double bytes_per_kb = 1024.0;
+#else
+	constexpr double bytes_per_kb = 1000.0;
+#endif
 	const char* const units[] = { "B", "KB", "MB", "GB", "TB" };
 	int index = 0;
 	double size = static_cast<double>(bytes);
 	// Scale up to the appropriate unit, stopping at TB
-	while (size >= 1024.0 && index < 4) {
-		size /= 1024.0;
+	while (size >= bytes_per_kb && index < 4) {
+		size /= bytes_per_kb;
 		++index;
 	}
 	ostringstream oss;
@@ -319,13 +324,11 @@ int main(int argc, char** argv) {
 
 		// Print directories in blue, others in magenta, files in default colour
 		if (!files_only) {
-			cout << "\033[94m";
 			for (const auto& [size, name, mtime] : dirs) {
 				cout << right << setw(10) << format_size(size) << "  "
-				     << left << setw(16) << mtime << "  "
-				     << name << "\n";
+				     << left << setw(16) << mtime << "  " << "\033[94m"
+				     << name << "\033[0m" << "\n";
 			}
-			cout << "\033[0m";
 		}
 		if (!dirs_only) {
 			for (const auto& [size, name, mtime] : files) {
@@ -335,15 +338,12 @@ int main(int argc, char** argv) {
 			}
 		}
 		if (!files_only && !dirs_only) {
-			cout << "\033[95m";
 			for (const auto& [size, name, mtime] : others) {
 				cout << right << setw(10) << format_size(size) << "  "
-				     << left << setw(16) << mtime << "  "
-				     << name << "\n";
+				     << left << setw(16) << mtime << "  " << "\033[95m"
+				     << name << "\033[0m" << "\n";
 			}
-			cout << "\033[0m";
 		}
-		cout << "\033[0m";
 	}
 	catch (const std::exception& e) {
 		cerr << "Error: " << e.what() << "\n";
