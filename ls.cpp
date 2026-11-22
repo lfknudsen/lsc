@@ -168,6 +168,10 @@ int main(int argc, char** argv) {
 		sort(files.begin(), files.end());
 		sort(others.begin(), others.end());
 
+		// Print header with a separator line to distinguish it from the entries
+		cout << "\033[1m" << right << setw(10) << "Size" << "\033[0m" << "  " << "\033[1m" << setw(10) << left << "Name" << "\033[0m" << "\n"
+		     << "----------  " << string(10, '-') << "\n";
+
 		// Print directories in blue, others in magenta, files in default colour
 		if (!files_only) {
 			cout << "\033[94m";
