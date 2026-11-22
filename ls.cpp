@@ -26,38 +26,45 @@ static size_t compute_size(const string& dir) {
 }
 
 int main(int argc, char** argv) {
-	auto files = vector<fs::directory_entry>();
-	auto dirs = vector<DirEntry>();
-	auto others = vector<fs::directory_entry>();
-	for (fs::directory_entry entry : fs::directory_iterator(".")) {
-		if (entry.is_regular_file()) {
-			files.emplace_back(entry);
+	try {
+		auto files = vector<fs::directory_entry>();
+		auto dirs = vector<DirEntry>();
+		auto others = vector<fs::directory_entry>();
+		for (fs::directory_entry entry : fs::directory_iterator(".")) {
+			if (entry.is_regular_file()) {
+				files.emplace_back(entry);
+			}
+			else if (entry.is_directory()) {
+				dirs.emplace_back(DirEntry{compute_size(entry.path().u8string()), entry.path().filename().u8string()});
+			}
+			else {
+				others.emplace_back(entry);
+			}
 		}
-		else if (entry.is_directory()) {
-			dirs.emplace_back(DirEntry{compute_size(entry.path().u8string()), entry.path().filename().u8string()});
+		if (files.empty() && dirs.empty() && others.empty()) {
+			cout << "Empty" << endl;
+			return 0;
 		}
-		else {
-			others.emplace_back(entry);
-		}
-	}
-	if (files.empty() && dirs.empty() && others.empty()) {
-		cout << "Empty" << endl;
-		return 0;
-	}
 
 #ifdef _WIN32
-	SetConsoleOutputCP(65001);
+		SetConsoleOutputCP(65001);
 #endif
-	cout << "\033[94m";
-	for (const auto& [size, name] : dirs) {
-		cout << size << "\t\t" << name << "\n";
+		cout << "\033[94m";
+		for (const auto& [size, name] : dirs) {
+			cout << size << "\t\t" << name << "\n";
+		}
+		cout << "\033[0m" << "\033[95m";
+		for (const auto& other : others) {
+			cout << 0 << "\t\t" << other.path().filename().u8string() << "\n";
+		}
+		cout << "\033[0m";
+		for (const auto& file : files) {
+			cout << 0 << "\t\t" << file.path().filename().u8string() << "\n";
+		}
 	}
-	cout << "\033[0m" << "\033[95m";
-	for (const auto& other : others) {
-		cout << 0 << "\t\t" << other.path().filename().u8string() << "\n";
+	catch (const std::exception& e) {
+		cerr << "Error: " << e.what() << "\n";
+		return 1;
 	}
-	cout << "\033[0m";
-	for (const auto& file : files) {
-		cout << 0 << "\t\t" << file.path().filename().u8string() << "\n";
-	}
+	return 0;
 }
