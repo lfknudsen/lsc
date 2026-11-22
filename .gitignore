@@ -492,4 +492,8 @@ FodyWeavers.xsd
 ### VisualStudio Patch ###
 # Additional files built by Visual Studio
 
-# End of https://www.toptal.com/developers/gitignore/api/visualstudio,clion+all,cpp
+# Project-specific
+
+# Root-level build artifacts from direct cl.exe compilation
+*.exe
+lsc
