@@ -1,5 +1,6 @@
 #include <iostream>
 #include <filesystem>
+#include <cstdint>
 #ifdef _WIN32
 	#include <windows.h>
 #endif
@@ -8,18 +9,18 @@ using namespace std;
 namespace fs = std::filesystem;
 
 struct DirEntry {
-	size_t size;
+	uintmax_t size;
 	string name;
 };
 
-static size_t compute_size(const string& dir) {
-	size_t output = 0ull;
+static uintmax_t compute_size(const string& dir) {
+	uintmax_t output = 0ull;
 	for (fs::directory_entry entry : fs::directory_iterator(dir)) {
 		if (entry.is_directory()) {
 			output += compute_size(entry.path().u8string());
 		}
 		else {
-			output += (size_t)entry.file_size();
+			output += entry.file_size();
 		}
 	}
 	return output;
@@ -27,18 +28,18 @@ static size_t compute_size(const string& dir) {
 
 int main(int argc, char** argv) {
 	try {
-		auto files = vector<fs::directory_entry>();
+		auto files = vector<DirEntry>();
 		auto dirs = vector<DirEntry>();
-		auto others = vector<fs::directory_entry>();
+		auto others = vector<DirEntry>();
 		for (fs::directory_entry entry : fs::directory_iterator(".")) {
 			if (entry.is_regular_file()) {
-				files.emplace_back(entry);
+ 			files.emplace_back(DirEntry{entry.file_size(), entry.path().filename().u8string()});
 			}
 			else if (entry.is_directory()) {
 				dirs.emplace_back(DirEntry{compute_size(entry.path().u8string()), entry.path().filename().u8string()});
 			}
 			else {
-				others.emplace_back(entry);
+ 			others.emplace_back(DirEntry{entry.file_size(), entry.path().filename().u8string()});
 			}
 		}
 		if (files.empty() && dirs.empty() && others.empty()) {
@@ -54,12 +55,12 @@ int main(int argc, char** argv) {
 			cout << size << "\t\t" << name << "\n";
 		}
 		cout << "\033[0m" << "\033[95m";
-		for (const auto& other : others) {
-			cout << 0 << "\t\t" << other.path().filename().u8string() << "\n";
+		for (const auto& [size, name] : others) {
+			cout << size << "\t\t" << name << "\n";
 		}
 		cout << "\033[0m";
-		for (const auto& file : files) {
-			cout << 0 << "\t\t" << file.path().filename().u8string() << "\n";
+		for (const auto& [size, name] : files) {
+			cout << size << "\t\t" << name << "\n";
 		}
 	}
 	catch (const std::exception& e) {
