@@ -35,9 +35,10 @@ LS_API void print_usage(ostream& out = cout) {
 		 << "List directory contents with sizes.\n"
 		 << "\n"
 		 << "Options:\n"
- 		<< "  -h, --help    Show this help message and exit\n"
-		 << "  -f, --files   List only regular files\n"
-		 << "  -d, --dirs    List only directories\n"
+ 		<< "  -h, --help       Show this help message and exit\n"
+ 		<< "  -f, --files      List only regular files\n"
+ 		<< "  -d, --dirs       List only directories\n"
+ 		<< "  -s, --sort-size  Sort by size (default: alphabetical)\n"
 		 << "\n"
 		 << "Arguments:\n"
 		 << "  DIRECTORY     Directories to list (default: current directory)\n";
@@ -102,6 +103,7 @@ int main(int argc, char** argv) {
 	vector<string> path_args{};
 	bool files_only = false;
 	bool dirs_only = false;
+	bool sort_by_size = false;
 	for (int i = 1; i < argc; ++i) {
 		const string arg = argv[i];
 		if (arg == "-h" || arg == "--help") {
@@ -114,6 +116,10 @@ int main(int argc, char** argv) {
 		}
 		if (arg == "-d" || arg == "--dirs") {
 			dirs_only = true;
+			continue;
+		}
+		if (arg == "-s" || arg == "--sort-size") {
+			sort_by_size = true;
 			continue;
 		}
 		if (arg[0] == '-') {
@@ -163,10 +169,22 @@ int main(int argc, char** argv) {
 			return 0;
 		}
 
-		// Sort each category alphabetically by name
-		sort(dirs.begin(), dirs.end());
-		sort(files.begin(), files.end());
-		sort(others.begin(), others.end());
+		// Sort each category: by size if requested, otherwise alphabetically by name
+		if (sort_by_size) {
+			sort(dirs.begin(), dirs.end(), [](const DirEntry& a, const DirEntry& b) {
+				return a.size > b.size;
+			});
+			sort(files.begin(), files.end(), [](const DirEntry& a, const DirEntry& b) {
+				return a.size > b.size;
+			});
+			sort(others.begin(), others.end(), [](const DirEntry& a, const DirEntry& b) {
+				return a.size > b.size;
+			});
+		} else {
+			sort(dirs.begin(), dirs.end());
+			sort(files.begin(), files.end());
+			sort(others.begin(), others.end());
+		}
 
 		// Print header with a separator line to distinguish it from the entries
 		cout << "\033[1m" << right << setw(10) << "Size" << "\033[0m" << "  " << "\033[1m" << setw(10) << left << "Name" << "\033[0m" << "\n"
