@@ -1,5 +1,7 @@
 #define LS_TEST
 #include <fstream>
+#include <thread>
+#include <chrono>
 #ifdef _WIN32
 #include <windows.h>
 #endif
@@ -14,15 +16,15 @@ using namespace test;
 // ---------------------------------------------------------------------------
 
 void test_format_size_zero() {
-	assert_eq("0 B", format_size(0), "format_size(0)");
+	assert_eq("0  B", format_size(0), "format_size(0)");
 }
 
 void test_format_size_bytes() {
-	assert_eq("123 B", format_size(123), "format_size(123)");
+	assert_eq("123  B", format_size(123), "format_size(123)");
 }
 
 void test_format_size_just_under_kb() {
-	assert_eq("1023 B", format_size(1023), "format_size(1023)");
+	assert_eq("1023  B", format_size(1023), "format_size(1023)");
 }
 
 void test_format_size_exact_kb() {
@@ -131,6 +133,64 @@ void test_compute_size_empty_subdir() {
 	fs::remove_all(tmp);
 }
 
+void test_compute_size_multiple_subdirs() {
+	// Triggers the multi-threading path (2+ subdirectories)
+	fs::path tmp = fs::temp_directory_path() / "lsc_test_multi_sub";
+	fs::create_directories(tmp / "sub1");
+	fs::create_directories(tmp / "sub2");
+	{
+		ofstream f(tmp / "sub1" / "a.txt");
+		f.write("12345", 5);
+	}
+	{
+		ofstream f(tmp / "sub2" / "b.txt");
+		f.write("1234567890", 10);
+	}
+	assert_eq(15ull, compute_size(tmp.u8string()), "multiple subdirectories size");
+	fs::remove_all(tmp);
+}
+
+void test_compute_size_skips_symlinks() {
+	fs::path tmp = fs::temp_directory_path() / "lsc_test_symlink";
+	fs::create_directories(tmp);
+	{
+		ofstream f(tmp / "real.txt");
+		f.write("12345", 5);
+	}
+	{
+		ofstream f(tmp / "target.txt");
+		f.write("1234567890", 10);
+	}
+	fs::path link = tmp / "link.txt";
+#ifdef _WIN32
+#ifndef SYMBOLIC_LINK_FLAG_FILE
+#define SYMBOLIC_LINK_FLAG_FILE 0x00000002
+#endif
+	CreateSymbolicLinkW(link.c_str(), (tmp / "target.txt").c_str(), SYMBOLIC_LINK_FLAG_FILE);
+#else
+	fs::create_symlink(tmp / "target.txt", link);
+#endif
+	// compute_size should skip the symlink and only count real files
+	assert_eq(15ull, compute_size(tmp.u8string()), "symlink skipped");
+	fs::remove_all(tmp);
+}
+
+void test_compute_size_deep_nesting() {
+	// Verify correctness with deeply nested directories
+	fs::path tmp = fs::temp_directory_path() / "lsc_test_deep";
+	fs::path deep = tmp;
+	for (int i = 0; i < 10; ++i) {
+		deep /= "level";
+	}
+	fs::create_directories(deep);
+	{
+		ofstream f(deep / "bottom.txt");
+		f.write("1234567890", 10);
+	}
+	assert_eq(10ull, compute_size(tmp.u8string()), "deeply nested directory size");
+	fs::remove_all(tmp);
+}
+
 // ---------------------------------------------------------------------------
 // print_usage() tests
 // ---------------------------------------------------------------------------
@@ -165,6 +225,29 @@ void test_direntry_aggregate_init() {
 	DirEntry entry{1024, "test.txt"};
 	assert_eq(1024ull, entry.size, "DirEntry size");
 	assert_eq("test.txt", entry.name, "DirEntry name");
+}
+
+void test_direntry_comparison_operator() {
+	DirEntry a{100, "apple.txt"};
+	DirEntry b{200, "banana.txt"};
+	DirEntry c{50, "cherry.txt"};
+	// Comparison is by name, not size
+	assert_true(a < b, "apple < banana by name");
+	assert_true(b < c, "banana < cherry by name");
+	assert_true(!(b < a), "banana not < apple");
+	assert_true(!(a < a), "apple not < itself");
+}
+
+void test_direntry_sort_order() {
+	std::vector<DirEntry> entries = {
+		{300, "zebra.txt"},
+		{100, "alpha.txt"},
+		{200, "mango.txt"}
+	};
+	std::sort(entries.begin(), entries.end());
+	assert_eq("alpha.txt", entries[0].name, "first after sort");
+	assert_eq("mango.txt", entries[1].name, "second after sort");
+	assert_eq("zebra.txt", entries[2].name, "third after sort");
 }
 
 // ---------------------------------------------------------------------------
@@ -205,11 +288,14 @@ int main() {
 	run("width consistency", []{ test_format_size_width_consistency(); });
 
 	cout << "\n\033[1mcompute_size()\033[0m\n";
-	run("empty directory",   []{ test_compute_size_empty_dir(); });
-	run("single file",       []{ test_compute_size_single_file(); });
-	run("multiple files",    []{ test_compute_size_multiple_files(); });
-	run("nested directories",[]{ test_compute_size_nested_dirs(); });
-	run("empty subdirectory",[]{ test_compute_size_empty_subdir(); });
+	run("empty directory",      []{ test_compute_size_empty_dir(); });
+	run("single file",          []{ test_compute_size_single_file(); });
+	run("multiple files",       []{ test_compute_size_multiple_files(); });
+	run("nested directories",   []{ test_compute_size_nested_dirs(); });
+	run("empty subdirectory",   []{ test_compute_size_empty_subdir(); });
+	run("multiple subdirectories", []{ test_compute_size_multiple_subdirs(); });
+	run("skips symlinks",       []{ test_compute_size_skips_symlinks(); });
+	run("deep nesting",         []{ test_compute_size_deep_nesting(); });
 
 	cout << "\n\033[1mprint_usage()\033[0m\n";
 	run("contains usage line", []{ test_print_usage_contains_usage_line(); });
@@ -217,7 +303,9 @@ int main() {
 	run("contains directory arg",[]{ test_print_usage_contains_directory_arg(); });
 
 	cout << "\n\033[1mDirEntry\033[0m\n";
-	run("aggregate init",    []{ test_direntry_aggregate_init(); });
+	run("aggregate init",       []{ test_direntry_aggregate_init(); });
+	run("comparison operator",  []{ test_direntry_comparison_operator(); });
+	run("sort order",           []{ test_direntry_sort_order(); });
 
 	cout << "\n\033[1mSummary\033[0m\n";
 	cout << "  Passed: " << total_passed << "\n";
