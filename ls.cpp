@@ -16,6 +16,9 @@ struct DirEntry {
 static uintmax_t compute_size(const string& dir) {
 	uintmax_t output = 0ull;
 	for (fs::directory_entry entry : fs::directory_iterator(dir)) {
+		if (entry.is_symlink()) {
+			continue;
+		}
 		if (entry.is_directory()) {
 			output += compute_size(entry.path().u8string());
 		}
@@ -28,9 +31,9 @@ static uintmax_t compute_size(const string& dir) {
 
 int main(int argc, char** argv) {
 	try {
-		auto files = vector<DirEntry>();
-		auto dirs = vector<DirEntry>();
-		auto others = vector<DirEntry>();
+		vector<DirEntry> files{};
+		vector<DirEntry> dirs{};
+		vector<DirEntry> others{};
 		for (fs::directory_entry entry : fs::directory_iterator(".")) {
 			if (entry.is_regular_file()) {
 				files.push_back({entry.file_size(), entry.path().filename().u8string()});
@@ -49,6 +52,14 @@ int main(int argc, char** argv) {
 
 #ifdef _WIN32
 		SetConsoleOutputCP(65001);
+		{
+			HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
+			DWORD mode;
+			if (GetConsoleMode(hOut, &mode)) {
+				mode |= ENABLE_VIRTUAL_TERMINAL_PROCESSING;
+				SetConsoleMode(hOut, mode);
+			}
+		}
 #endif
 		cout << "\033[94m";
 		for (const auto& [size, name] : dirs) {
