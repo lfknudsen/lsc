@@ -1,6 +1,9 @@
 #include <iostream>
 #include <filesystem>
 #include <cstdint>
+#include <iomanip>
+#include <sstream>
+#include <string>
 #ifdef _WIN32
 	#include <windows.h>
 #endif
@@ -39,6 +42,22 @@ static uintmax_t compute_size(const string& dir) {
 		}
 	}
 	return output;
+}
+
+static string format_size(uintmax_t bytes) {
+	const char* units[] = { "B", "KB", "MB", "GB", "TB" };
+	int index = 0;
+	double size = static_cast<double>(bytes);
+	while (size >= 1024.0 && index < 4) {
+		size /= 1024.0;
+		++index;
+	}
+	if (index == 0) {
+		return to_string(bytes) + "  B";
+	}
+	ostringstream oss;
+	oss << fixed << setprecision(2) << size << " " << units[index];
+	return oss.str();
 }
 
 int main(int argc, char** argv) {
@@ -88,17 +107,17 @@ int main(int argc, char** argv) {
 			}
 		}
 #endif
-		cout << "\033[94m";
+ 	cout << "\033[94m";
 		for (const auto& [size, name] : dirs) {
-			cout << size << "\t\t" << name << "\n";
+			cout << right << setw(10) << format_size(size) << "  " << left << name << "\n";
 		}
 		cout << "\033[0m" << "\033[95m";
 		for (const auto& [size, name] : others) {
-			cout << size << "\t\t" << name << "\n";
+			cout << right << setw(10) << format_size(size) << "  " << left << name << "\n";
 		}
 		cout << "\033[0m";
 		for (const auto& [size, name] : files) {
-			cout << size << "\t\t" << name << "\n";
+			cout << right << setw(10) << format_size(size) << "  " << left << name << "\n";
 		}
 	}
 	catch (const std::exception& e) {
