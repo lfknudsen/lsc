@@ -14,18 +14,21 @@
 using namespace std;
 namespace fs = std::filesystem;
 
+// Expose functions for testing when LS_TEST is defined; otherwise keep them static
 #ifdef LS_TEST
 	#define LS_API
 #else
 	#define LS_API static
 #endif
 
+// Directory entry with size and name; sorted alphabetically by name
 struct DirEntry {
 	uintmax_t size;
 	string name;
 	bool operator<(const DirEntry& other) const { return name < other.name; }
 };
 
+// Print command-line usage help to the specified output stream
 LS_API void print_usage(ostream& out = cout) {
 	out << "Usage: lsc [OPTIONS] [DIRECTORY...]\n"
 		 << "\n"
@@ -71,10 +74,12 @@ LS_API uintmax_t compute_size(const string& dir) {
 	return total_size;
 }
 
+// Format byte count as a human-readable string (e.g. "1.50 MB"), capped at TB
 LS_API string format_size(uintmax_t bytes) {
 	const char* const units[] = { "B", "KB", "MB", "GB", "TB" };
 	int index = 0;
 	double size = static_cast<double>(bytes);
+	// Scale up to the appropriate unit, stopping at TB
 	while (size >= 1024.0 && index < 4) {
 		size /= 1024.0;
 		++index;
@@ -91,6 +96,7 @@ LS_API string format_size(uintmax_t bytes) {
 #ifndef LS_TEST
 
 int main(int argc, char** argv) {
+	// Parse command-line arguments: handle help flags, reject unknown options
 	vector<string> path_args{};
 	for (int i = 1; i < argc; ++i) {
 		const string arg = argv[i];
@@ -110,6 +116,7 @@ int main(int argc, char** argv) {
 	}
 
 	try {
+		// Set up Windows console for UTF-8 output and ANSI colour codes
 #ifdef _WIN32
 		SetConsoleOutputCP(65001);
 		{
@@ -122,6 +129,7 @@ int main(int argc, char** argv) {
 		}
 #endif
 
+		// Categorise directory entries into files, directories, and others
 		vector<DirEntry> files{};
 		vector<DirEntry> dirs{};
 		vector<DirEntry> others{};
@@ -143,11 +151,13 @@ int main(int argc, char** argv) {
 			return 0;
 		}
 
-	sort(dirs.begin(), dirs.end());
-	sort(files.begin(), files.end());
-	sort(others.begin(), others.end());
+		// Sort each category alphabetically by name
+		sort(dirs.begin(), dirs.end());
+		sort(files.begin(), files.end());
+		sort(others.begin(), others.end());
 
-	cout << "\033[94m";
+		// Print directories in blue, others in magenta, files in default colour
+		cout << "\033[94m";
 		for (const auto& [size, name] : dirs) {
 			cout << right << setw(10) << format_size(size) << "  " << left << name << "\n";
 		}
