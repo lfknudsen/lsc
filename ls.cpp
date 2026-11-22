@@ -2,6 +2,7 @@
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <future>
 #include <iomanip>
 #include <iostream>
@@ -103,6 +104,15 @@ LS_API uintmax_t compute_size(const string& dir) {
 		}
 	}
 	return total_size;
+}
+
+// Apply a comparator to all three category vectors
+static void sort_all(vector<DirEntry>& dirs, vector<DirEntry>& files,
+                     vector<DirEntry>& others,
+                     const function<bool(const DirEntry&, const DirEntry&)>& cmp) {
+	sort(dirs.begin(), dirs.end(), cmp);
+	sort(files.begin(), files.end(), cmp);
+	sort(others.begin(), others.end(), cmp);
 }
 
 // Format byte count as a human-readable string (e.g. "1.50 MB"), capped at TB
@@ -219,62 +229,31 @@ int main(int argc, char** argv) {
 			return 0;
 		}
 
-		// Sort each category: by size if requested, otherwise alphabetically by name
-		if (sort_by_size_desc) {
-			sort(dirs.begin(), dirs.end(), [](const DirEntry& a, const DirEntry& b) {
-				return a.size > b.size;
-			});
-			sort(files.begin(), files.end(), [](const DirEntry& a, const DirEntry& b) {
-				return a.size > b.size;
-			});
-			sort(others.begin(), others.end(), [](const DirEntry& a, const DirEntry& b) {
-				return a.size > b.size;
-			});
-		} else if (sort_by_size_asc) {
-			sort(dirs.begin(), dirs.end(), [](const DirEntry& a, const DirEntry& b) {
-				return a.size < b.size;
-			});
-			sort(files.begin(), files.end(), [](const DirEntry& a, const DirEntry& b) {
-				return a.size < b.size;
-			});
-			sort(others.begin(), others.end(), [](const DirEntry& a, const DirEntry& b) {
-				return a.size < b.size;
-			});
-	} else if (sort_by_name_desc) {
-		sort(dirs.begin(), dirs.end(), [](const DirEntry& a, const DirEntry& b) {
-			return a.name > b.name;
-		});
-		sort(files.begin(), files.end(), [](const DirEntry& a, const DirEntry& b) {
-			return a.name > b.name;
-		});
-		sort(others.begin(), others.end(), [](const DirEntry& a, const DirEntry& b) {
-			return a.name > b.name;
-		});
-	} else if (sort_by_time_desc) {
-		sort(dirs.begin(), dirs.end(), [](const DirEntry& a, const DirEntry& b) {
-			return a.last_modified > b.last_modified;
-		});
-		sort(files.begin(), files.end(), [](const DirEntry& a, const DirEntry& b) {
-			return a.last_modified > b.last_modified;
-		});
-		sort(others.begin(), others.end(), [](const DirEntry& a, const DirEntry& b) {
-			return a.last_modified > b.last_modified;
-		});
-	} else if (sort_by_time_asc) {
-		sort(dirs.begin(), dirs.end(), [](const DirEntry& a, const DirEntry& b) {
-			return a.last_modified < b.last_modified;
-		});
-		sort(files.begin(), files.end(), [](const DirEntry& a, const DirEntry& b) {
-			return a.last_modified < b.last_modified;
-		});
-		sort(others.begin(), others.end(), [](const DirEntry& a, const DirEntry& b) {
-			return a.last_modified < b.last_modified;
-		});
-	} else {
-		sort(dirs.begin(), dirs.end());
-		sort(files.begin(), files.end());
-		sort(others.begin(), others.end());
-	}
+ 	// Sort each category using the selected comparator
+ 	if (sort_by_size_desc)
+ 		sort_all(dirs, files, others, [](const DirEntry& a, const DirEntry& b) {
+ 			return a.size > b.size;
+ 		});
+ 	else if (sort_by_size_asc)
+ 		sort_all(dirs, files, others, [](const DirEntry& a, const DirEntry& b) {
+ 			return a.size < b.size;
+ 		});
+ 	else if (sort_by_name_desc)
+ 		sort_all(dirs, files, others, [](const DirEntry& a, const DirEntry& b) {
+ 			return a.name > b.name;
+ 		});
+ 	else if (sort_by_time_desc)
+ 		sort_all(dirs, files, others, [](const DirEntry& a, const DirEntry& b) {
+ 			return a.last_modified > b.last_modified;
+ 		});
+ 	else if (sort_by_time_asc)
+ 		sort_all(dirs, files, others, [](const DirEntry& a, const DirEntry& b) {
+ 			return a.last_modified < b.last_modified;
+ 		});
+ 	else
+ 		sort_all(dirs, files, others, [](const DirEntry& a, const DirEntry& b) {
+ 			return a.name < b.name;
+ 		});
 
 		// Print header with a separator line to distinguish it from the entries
 		cout << "\033[1m" << right << setw(10) << "Size" << "\033[0m" << "  "
