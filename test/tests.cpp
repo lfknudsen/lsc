@@ -7,7 +7,7 @@
 #endif
 #include "../ls.cpp"
 
-#include "test.h"
+#include "test.hpp"
 
 using namespace test;
 
