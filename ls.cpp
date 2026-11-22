@@ -31,18 +31,19 @@ struct DirEntry {
 // Print command-line usage help to the specified output stream
 LS_API void print_usage(ostream& out = cout) {
 	out << "Usage: lsc [OPTIONS] [DIRECTORY...]\n"
-		 << "\n"
-		 << "List directory contents with sizes.\n"
-		 << "\n"
-		 << "Options:\n"
- 		 << "  -h, --help            Show this help message and exit\n"
- 		 << "  -f, --files           List only regular files\n"
- 		 << "  -d, --dirs            List only directories\n"
- 		 << "  -S, --sort-size-desc  Sort by size descending (largest first)\n"
- 		 << "  -s, --sort-size       Sort by size ascending (smallest first)\n"
-		 << "\n"
-		 << "Arguments:\n"
-		 << "  DIRECTORY     Directories to list (default: current directory)\n";
+		<< "\n"
+		<< "List directory contents with sizes of files and subdirectories.\n"
+		<< "\n"
+		<< "Options:\n"
+ 		<< "  -h, --help            Show this help message and exit\n"
+ 		<< "  -f, --files           List only regular files\n"
+ 		<< "  -d, --dirs            List only directories\n"
+  		<< "  -S, --sort-size-desc  Sort by size descending (largest first)\n"
+  		<< "  -s, --sort-size       Sort by size ascending (smallest first)\n"
+  		<< "  -A, --sort-name-desc  Sort by name descending (reverse alpha)\n"
+		<< "\n"
+		<< "Arguments:\n"
+		<< "  DIRECTORY     Directories to list (default: current directory)\n";
 }
 
 LS_API uintmax_t compute_size(const string& dir) {
@@ -106,6 +107,7 @@ int main(int argc, char** argv) {
 	bool dirs_only = false;
 	bool sort_by_size_desc = false;
 	bool sort_by_size_asc = false;
+	bool sort_by_name_desc = false;
 	for (int i = 1; i < argc; ++i) {
 		const string arg = argv[i];
 		if (arg == "-h" || arg == "--help") {
@@ -126,6 +128,10 @@ int main(int argc, char** argv) {
 		}
 		if (arg == "-s" || arg == "--sort-size") {
 			sort_by_size_asc = true;
+			continue;
+		}
+		if (arg == "-A" || arg == "--sort-name-desc") {
+			sort_by_name_desc = true;
 			continue;
 		}
 		if (arg[0] == '-') {
@@ -196,11 +202,21 @@ int main(int argc, char** argv) {
 			sort(others.begin(), others.end(), [](const DirEntry& a, const DirEntry& b) {
 				return a.size < b.size;
 			});
-		} else {
-			sort(dirs.begin(), dirs.end());
-			sort(files.begin(), files.end());
-			sort(others.begin(), others.end());
-		}
+	} else if (sort_by_name_desc) {
+		sort(dirs.begin(), dirs.end(), [](const DirEntry& a, const DirEntry& b) {
+			return a.name > b.name;
+		});
+		sort(files.begin(), files.end(), [](const DirEntry& a, const DirEntry& b) {
+			return a.name > b.name;
+		});
+		sort(others.begin(), others.end(), [](const DirEntry& a, const DirEntry& b) {
+			return a.name > b.name;
+		});
+	} else {
+		sort(dirs.begin(), dirs.end());
+		sort(files.begin(), files.end());
+		sort(others.begin(), others.end());
+	}
 
 		// Print header with a separator line to distinguish it from the entries
 		cout << "\033[1m" << right << setw(10) << "Size" << "\033[0m" << "  " << "\033[1m" << setw(10) << left << "Name" << "\033[0m" << "\n"
