@@ -66,6 +66,22 @@ void test_format_size_width_consistency() {
 	assert_true(mb_str.length() <= 10, "mb format width");
 }
 
+void test_format_size_just_over_kb() {
+	// Values just over a unit boundary should show a small fractional part
+	assert_eq("1.00 KB", format_size(1025), "format_size(1025)");
+}
+
+void test_format_size_just_over_mb() {
+	// Values just over MB boundary should show small fractional part
+	assert_eq("1.00 MB", format_size(1048577), "format_size(1048577)");
+}
+
+void test_format_size_beyond_tb_caps_at_tb() {
+	// Values beyond TB are still expressed in TB (no PB unit)
+	// 1 PB = 1024 TB, so it should show as 1024.00 TB
+	assert_eq("1024.00 TB", format_size(1125899906842624ull), "format_size beyond TB");
+}
+
 // ---------------------------------------------------------------------------
 // compute_size() tests
 // ---------------------------------------------------------------------------
@@ -191,6 +207,22 @@ void test_compute_size_deep_nesting() {
 	fs::remove_all(tmp);
 }
 
+void test_compute_size_mixed_files_and_subdirs() {
+	// Directory with both files and subdirectories at the same level
+	fs::path tmp = fs::temp_directory_path() / "lsc_test_mixed";
+	fs::create_directories(tmp / "sub");
+	{
+		ofstream f(tmp / "root.txt");
+		f.write("12345", 5);
+	}
+	{
+		ofstream f(tmp / "sub" / "nested.txt");
+		f.write("1234567890", 10);
+	}
+	assert_eq(15ull, compute_size(tmp.u8string()), "mixed files and subdirs size");
+	fs::remove_all(tmp);
+}
+
 // ---------------------------------------------------------------------------
 // print_usage() tests
 // ---------------------------------------------------------------------------
@@ -250,6 +282,14 @@ void test_direntry_sort_order() {
 	assert_eq("zebra.txt", entries[2].name, "third after sort");
 }
 
+void test_direntry_same_name_not_less() {
+	// Two entries with the same name should not be less than each other
+	DirEntry a{100, "file.txt"};
+	DirEntry b{200, "file.txt"};
+	assert_true(!(a < b), "same name not less");
+	assert_true(!(b < a), "same name not less (reverse)");
+}
+
 // ---------------------------------------------------------------------------
 // Test runner
 // ---------------------------------------------------------------------------
@@ -284,8 +324,11 @@ int main() {
 	run("fractional MB",     []{ test_format_size_fractional_mb(); });
 	run("exact GB",          []{ test_format_size_exact_gb(); });
 	run("exact TB",          []{ test_format_size_exact_tb(); });
-	run("large TB",          []{ test_format_size_large_tb(); });
-	run("width consistency", []{ test_format_size_width_consistency(); });
+	run("large TB",                []{ test_format_size_large_tb(); });
+	run("width consistency",       []{ test_format_size_width_consistency(); });
+	run("beyond TB caps at TB",    []{ test_format_size_beyond_tb_caps_at_tb(); });
+	run("just over KB",            []{ test_format_size_just_over_kb(); });
+	run("just over MB",            []{ test_format_size_just_over_mb(); });
 
 	cout << "\n\033[1mcompute_size()\033[0m\n";
 	run("empty directory",      []{ test_compute_size_empty_dir(); });
@@ -294,8 +337,9 @@ int main() {
 	run("nested directories",   []{ test_compute_size_nested_dirs(); });
 	run("empty subdirectory",   []{ test_compute_size_empty_subdir(); });
 	run("multiple subdirectories", []{ test_compute_size_multiple_subdirs(); });
-	run("skips symlinks",       []{ test_compute_size_skips_symlinks(); });
-	run("deep nesting",         []{ test_compute_size_deep_nesting(); });
+	run("skips symlinks",          []{ test_compute_size_skips_symlinks(); });
+	run("deep nesting",            []{ test_compute_size_deep_nesting(); });
+	run("mixed files and subdirs", []{ test_compute_size_mixed_files_and_subdirs(); });
 
 	cout << "\n\033[1mprint_usage()\033[0m\n";
 	run("contains usage line", []{ test_print_usage_contains_usage_line(); });
@@ -306,6 +350,7 @@ int main() {
 	run("aggregate init",       []{ test_direntry_aggregate_init(); });
 	run("comparison operator",  []{ test_direntry_comparison_operator(); });
 	run("sort order",           []{ test_direntry_sort_order(); });
+	run("same name not less",   []{ test_direntry_same_name_not_less(); });
 
 	cout << "\n\033[1mSummary\033[0m\n";
 	cout << "  Passed: " << total_passed << "\n";
