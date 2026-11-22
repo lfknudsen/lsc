@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <future>
@@ -21,12 +22,35 @@ namespace fs = std::filesystem;
 	#define LS_API static
 #endif
 
-// Directory entry with size and name; sorted alphabetically by name
+// Directory entry with size, name, and modification time; sorted alphabetically by name
 struct DirEntry {
 	uintmax_t size;
 	string name;
+	string last_modified;
 	bool operator<(const DirEntry& other) const { return name < other.name; }
 };
+
+// Format a filesystem time point as "YYYY-MM-DD HH:MM"
+LS_API string format_time(fs::file_time_type wtime) {
+	// Convert file_time_type to system_clock using the clock offset trick
+	// (file_time_type uses a different clock on MSVC; C++20 adds file_clock::to_sys)
+	auto sys_tp = chrono::time_point_cast<chrono::system_clock::duration>(
+		wtime - fs::file_time_type::clock::now() + chrono::system_clock::now());
+	auto timet = chrono::system_clock::to_time_t(sys_tp);
+	struct tm tm_buf;
+#ifdef _WIN32
+	localtime_s(&tm_buf, &timet);
+#else
+	localtime_r(&timet, &tm_buf);
+#endif
+	ostringstream oss;
+	oss << setfill('0') << setw(4) << (1900 + tm_buf.tm_year) << '-'
+	    << setw(2) << (1 + tm_buf.tm_mon) << '-'
+	    << setw(2) << tm_buf.tm_mday << ' '
+	    << setw(2) << tm_buf.tm_hour << ':'
+	    << setw(2) << tm_buf.tm_min;
+	return oss.str();
+}
 
 // Print command-line usage help to the specified output stream
 LS_API void print_usage(ostream& out = cout) {
@@ -165,14 +189,16 @@ int main(int argc, char** argv) {
 		vector<DirEntry> others{};
 		for (const string& dir : path_args) {
 			for (const fs::directory_entry& entry : fs::directory_iterator(dir)) {
+				const string name = entry.path().filename().u8string();
+				const string mtime = format_time(entry.last_write_time());
 				if (entry.is_regular_file()) {
-					files.push_back({entry.file_size(), entry.path().filename().u8string()});
+					files.push_back({entry.file_size(), name, mtime});
 				}
 				else if (entry.is_directory()) {
-					dirs.push_back({compute_size(entry.path().u8string()), entry.path().filename().u8string()});
+					dirs.push_back({compute_size(entry.path().u8string()), name, mtime});
 				}
 				else {
-					others.push_back({entry.file_size(), entry.path().filename().u8string()});
+					others.push_back({entry.file_size(), name, mtime});
 				}
 			}
 		}
@@ -219,26 +245,34 @@ int main(int argc, char** argv) {
 	}
 
 		// Print header with a separator line to distinguish it from the entries
-		cout << "\033[1m" << right << setw(10) << "Size" << "\033[0m" << "  " << "\033[1m" << setw(10) << left << "Name" << "\033[0m" << "\n"
-		     << "----------  " << string(10, '-') << "\n";
+		cout << "\033[1m" << right << setw(10) << "Size" << "\033[0m" << "  "
+		     << "\033[1m" << left << setw(16) << "Modified" << "\033[0m" << "  "
+		     << "\033[1m" << left << "Name" << "\033[0m" << "\n"
+		     << "----------  " << string(16, '-') << "  " << string(10, '-') << "\n";
 
 		// Print directories in blue, others in magenta, files in default colour
 		if (!files_only) {
 			cout << "\033[94m";
-			for (const auto& [size, name] : dirs) {
-				cout << right << setw(10) << format_size(size) << "  " << left << name << "\n";
+			for (const auto& [size, name, mtime] : dirs) {
+				cout << right << setw(10) << format_size(size) << "  "
+				     << left << setw(16) << mtime << "  "
+				     << name << "\n";
 			}
 			cout << "\033[0m";
 		}
 		if (!dirs_only) {
-			for (const auto& [size, name] : files) {
-				cout << right << setw(10) << format_size(size) << "  " << left << name << "\n";
+			for (const auto& [size, name, mtime] : files) {
+				cout << right << setw(10) << format_size(size) << "  "
+				     << left << setw(16) << mtime << "  "
+				     << name << "\n";
 			}
 		}
 		if (!files_only && !dirs_only) {
 			cout << "\033[95m";
-			for (const auto& [size, name] : others) {
-				cout << right << setw(10) << format_size(size) << "  " << left << name << "\n";
+			for (const auto& [size, name, mtime] : others) {
+				cout << right << setw(10) << format_size(size) << "  "
+				     << left << setw(16) << mtime << "  "
+				     << name << "\n";
 			}
 			cout << "\033[0m";
 		}
