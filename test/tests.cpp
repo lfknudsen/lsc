@@ -446,6 +446,274 @@ void test_direntry_same_name_not_less() {
 }
 
 // ---------------------------------------------------------------------------
+// Sorting integration tests
+// ---------------------------------------------------------------------------
+
+void test_sort_size_ascending_default_order() {
+	// Without any sort flag, files should appear in alphabetical order
+	fs::path tmp = fs::temp_directory_path() / "lsc_test_sort_alpha";
+	fs::create_directories(tmp);
+	{
+		ofstream f(tmp / "charlie.txt");
+		f.write("1234567890", 10);
+	}
+	{
+		ofstream f(tmp / "alpha.txt");
+		f.write("123456789012345", 15);
+	}
+	{
+		ofstream f(tmp / "bravo.txt");
+		f.write("12345", 5);
+	}
+	string output = run_lsc("-f \"" + tmp.u8string() + "\"");
+	fs::remove_all(tmp);
+	// alpha should appear before bravo, bravo before charlie
+	size_t alpha_pos = output.find("alpha.txt");
+	size_t bravo_pos = output.find("bravo.txt");
+	size_t charlie_pos = output.find("charlie.txt");
+	assert_true(alpha_pos != string::npos, "alpha.txt present");
+	assert_true(bravo_pos != string::npos, "bravo.txt present");
+	assert_true(charlie_pos != string::npos, "charlie.txt present");
+	assert_true(alpha_pos < bravo_pos, "alpha before bravo");
+	assert_true(bravo_pos < charlie_pos, "bravo before charlie");
+}
+
+void test_sort_size_ascending_short_flag() {
+	// -s sorts by size ascending (smallest first)
+	fs::path tmp = fs::temp_directory_path() / "lsc_test_sort_size_asc";
+	fs::create_directories(tmp);
+	{
+		ofstream f(tmp / "large.txt");
+		f.write("123456789012345", 15);
+	}
+	{
+		ofstream f(tmp / "small.txt");
+		f.write("123", 3);
+	}
+	{
+		ofstream f(tmp / "medium.txt");
+		f.write("1234567890", 10);
+	}
+	string output = run_lsc("-s -f \"" + tmp.u8string() + "\"");
+	fs::remove_all(tmp);
+	// small (3) should appear before medium (10), medium before large (15)
+	size_t small_pos = output.find("small.txt");
+	size_t medium_pos = output.find("medium.txt");
+	size_t large_pos = output.find("large.txt");
+	assert_true(small_pos != string::npos, "small.txt present");
+	assert_true(medium_pos != string::npos, "medium.txt present");
+	assert_true(large_pos != string::npos, "large.txt present");
+	assert_true(small_pos < medium_pos, "small before medium");
+	assert_true(medium_pos < large_pos, "medium before large");
+}
+
+void test_sort_size_ascending_long_flag() {
+	// --sort-size sorts by size ascending (smallest first)
+	fs::path tmp = fs::temp_directory_path() / "lsc_test_sort_size_asc_long";
+	fs::create_directories(tmp);
+	{
+		ofstream f(tmp / "big.txt");
+		f.write("123456789012345", 15);
+	}
+	{
+		ofstream f(tmp / "tiny.txt");
+		f.write("12", 2);
+	}
+	string output = run_lsc("--sort-size -f \"" + tmp.u8string() + "\"");
+	fs::remove_all(tmp);
+	size_t tiny_pos = output.find("tiny.txt");
+	size_t big_pos = output.find("big.txt");
+	assert_true(tiny_pos < big_pos, "tiny before big with --sort-size");
+}
+
+void test_sort_size_descending_short_flag() {
+	// -S sorts by size descending (largest first)
+	fs::path tmp = fs::temp_directory_path() / "lsc_test_sort_size_desc";
+	fs::create_directories(tmp);
+	{
+		ofstream f(tmp / "small.txt");
+		f.write("123", 3);
+	}
+	{
+		ofstream f(tmp / "large.txt");
+		f.write("123456789012345", 15);
+	}
+	{
+		ofstream f(tmp / "medium.txt");
+		f.write("1234567890", 10);
+	}
+	string output = run_lsc("-S -f \"" + tmp.u8string() + "\"");
+	fs::remove_all(tmp);
+	// large (15) should appear before medium (10), medium before small (3)
+	size_t small_pos = output.find("small.txt");
+	size_t medium_pos = output.find("medium.txt");
+	size_t large_pos = output.find("large.txt");
+	assert_true(small_pos != string::npos, "small.txt present");
+	assert_true(medium_pos != string::npos, "medium.txt present");
+	assert_true(large_pos != string::npos, "large.txt present");
+	assert_true(large_pos < medium_pos, "large before medium");
+	assert_true(medium_pos < small_pos, "medium before small");
+}
+
+void test_sort_size_descending_long_flag() {
+	// --sort-size-desc sorts by size descending (largest first)
+	fs::path tmp = fs::temp_directory_path() / "lsc_test_sort_size_desc_long";
+	fs::create_directories(tmp);
+	{
+		ofstream f(tmp / "tiny.txt");
+		f.write("12", 2);
+	}
+	{
+		ofstream f(tmp / "big.txt");
+		f.write("123456789012345", 15);
+	}
+	string output = run_lsc("--sort-size-desc -f \"" + tmp.u8string() + "\"");
+	fs::remove_all(tmp);
+	size_t tiny_pos = output.find("tiny.txt");
+	size_t big_pos = output.find("big.txt");
+	assert_true(big_pos < tiny_pos, "big before tiny with --sort-size-desc");
+}
+
+void test_sort_name_descending_short_flag() {
+	// -A sorts by name descending (reverse alphabetical)
+	fs::path tmp = fs::temp_directory_path() / "lsc_test_sort_name_desc";
+	fs::create_directories(tmp);
+	{
+		ofstream f(tmp / "alpha.txt");
+		f.write("12345", 5);
+	}
+	{
+		ofstream f(tmp / "charlie.txt");
+		f.write("12345", 5);
+	}
+	{
+		ofstream f(tmp / "bravo.txt");
+		f.write("12345", 5);
+	}
+	string output = run_lsc("-A -f \"" + tmp.u8string() + "\"");
+	fs::remove_all(tmp);
+	// charlie should appear before bravo, bravo before alpha
+	size_t alpha_pos = output.find("alpha.txt");
+	size_t bravo_pos = output.find("bravo.txt");
+	size_t charlie_pos = output.find("charlie.txt");
+	assert_true(alpha_pos != string::npos, "alpha.txt present");
+	assert_true(bravo_pos != string::npos, "bravo.txt present");
+	assert_true(charlie_pos != string::npos, "charlie.txt present");
+	assert_true(charlie_pos < bravo_pos, "charlie before bravo");
+	assert_true(bravo_pos < alpha_pos, "bravo before alpha");
+}
+
+void test_sort_name_descending_long_flag() {
+	// --sort-name-desc sorts by name descending (reverse alphabetical)
+	fs::path tmp = fs::temp_directory_path() / "lsc_test_sort_name_desc_long";
+	fs::create_directories(tmp);
+	{
+		ofstream f(tmp / "alpha.txt");
+		f.write("12345", 5);
+	}
+	{
+		ofstream f(tmp / "zebra.txt");
+		f.write("12345", 5);
+	}
+	string output = run_lsc("--sort-name-desc -f \"" + tmp.u8string() + "\"");
+	fs::remove_all(tmp);
+	size_t alpha_pos = output.find("alpha.txt");
+	size_t zebra_pos = output.find("zebra.txt");
+	assert_true(zebra_pos < alpha_pos, "zebra before alpha with --sort-name-desc");
+}
+
+void test_sort_size_ascending_with_dirs() {
+	// -s should sort directories by size ascending as well
+	fs::path tmp = fs::temp_directory_path() / "lsc_test_sort_size_asc_dir";
+	fs::create_directories(tmp / "small_dir");
+	fs::create_directories(tmp / "large_dir");
+	{
+		ofstream f(tmp / "small_dir" / "file.txt");
+		f.write("123", 3);
+	}
+	{
+		ofstream f(tmp / "large_dir" / "file.txt");
+		f.write("123456789012345", 15);
+	}
+	string output = run_lsc("-s -d \"" + tmp.u8string() + "\"");
+	fs::remove_all(tmp);
+	// small_dir (3 bytes) should appear before large_dir (15 bytes)
+	size_t small_pos = output.find("small_dir");
+	size_t large_pos = output.find("large_dir");
+	assert_true(small_pos != string::npos, "small_dir present");
+	assert_true(large_pos != string::npos, "large_dir present");
+	assert_true(small_pos < large_pos, "small_dir before large_dir");
+}
+
+void test_sort_size_descending_with_dirs() {
+	// -S should sort directories by size descending as well
+	fs::path tmp = fs::temp_directory_path() / "lsc_test_sort_size_desc_dir";
+	fs::create_directories(tmp / "small_dir");
+	fs::create_directories(tmp / "large_dir");
+	{
+		ofstream f(tmp / "small_dir" / "file.txt");
+		f.write("123", 3);
+	}
+	{
+		ofstream f(tmp / "large_dir" / "file.txt");
+		f.write("123456789012345", 15);
+	}
+	string output = run_lsc("-S -d \"" + tmp.u8string() + "\"");
+	fs::remove_all(tmp);
+	// large_dir (15 bytes) should appear before small_dir (3 bytes)
+	size_t small_pos = output.find("small_dir");
+	size_t large_pos = output.find("large_dir");
+	assert_true(small_pos != string::npos, "small_dir present");
+	assert_true(large_pos != string::npos, "large_dir present");
+	assert_true(large_pos < small_pos, "large_dir before small_dir");
+}
+
+void test_sort_name_descending_with_dirs() {
+	// -A should sort directories by name descending as well
+	fs::path tmp = fs::temp_directory_path() / "lsc_test_sort_name_desc_dir";
+	fs::create_directories(tmp / "alpha_dir");
+	fs::create_directories(tmp / "zebra_dir");
+	string output = run_lsc("-A -d \"" + tmp.u8string() + "\"");
+	fs::remove_all(tmp);
+	// zebra_dir should appear before alpha_dir
+	size_t alpha_pos = output.find("alpha_dir");
+	size_t zebra_pos = output.find("zebra_dir");
+	assert_true(zebra_pos < alpha_pos, "zebra_dir before alpha_dir");
+}
+
+void test_print_usage_contains_sort_options() {
+	// Usage should document all sorting options
+	ostringstream oss;
+	print_usage(oss);
+	string output = oss.str();
+	assert_true(output.find("-s") != string::npos, "-s option present in usage");
+	assert_true(output.find("-S") != string::npos, "-S option present in usage");
+	assert_true(output.find("-A") != string::npos, "-A option present in usage");
+	assert_true(output.find("--sort-size") != string::npos, "--sort-size present in usage");
+	assert_true(output.find("--sort-size-desc") != string::npos, "--sort-size-desc present in usage");
+	assert_true(output.find("--sort-name-desc") != string::npos, "--sort-name-desc present in usage");
+}
+
+void test_sort_size_ascending_equal_size() {
+	// Files with equal size — order is stable but not guaranteed to be alphabetical
+	fs::path tmp = fs::temp_directory_path() / "lsc_test_sort_size_eq";
+	fs::create_directories(tmp);
+	{
+		ofstream f(tmp / "b.txt");
+		f.write("12345", 5);
+	}
+	{
+		ofstream f(tmp / "a.txt");
+		f.write("12345", 5);
+	}
+	string output = run_lsc("-s -f \"" + tmp.u8string() + "\"");
+	fs::remove_all(tmp);
+	// Both files should be present
+	assert_true(output.find("a.txt") != string::npos, "a.txt present");
+	assert_true(output.find("b.txt") != string::npos, "b.txt present");
+}
+
+// ---------------------------------------------------------------------------
 // Test runner
 // ---------------------------------------------------------------------------
 
@@ -520,6 +788,20 @@ int main() {
 	run("comparison operator",  []{ test_direntry_comparison_operator(); });
 	run("sort order",           []{ test_direntry_sort_order(); });
 	run("same name not less",   []{ test_direntry_same_name_not_less(); });
+
+	cout << "\n\033[1mSorting\033[0m\n";
+	run("default alphabetical",     []{ test_sort_size_ascending_default_order(); });
+	run("size asc -s",              []{ test_sort_size_ascending_short_flag(); });
+	run("size asc --sort-size",     []{ test_sort_size_ascending_long_flag(); });
+	run("size desc -S",             []{ test_sort_size_descending_short_flag(); });
+	run("size desc --sort-size-desc", []{ test_sort_size_descending_long_flag(); });
+	run("name desc -A",             []{ test_sort_name_descending_short_flag(); });
+	run("name desc --sort-name-desc", []{ test_sort_name_descending_long_flag(); });
+	run("size asc with dirs",       []{ test_sort_size_ascending_with_dirs(); });
+	run("size desc with dirs",      []{ test_sort_size_descending_with_dirs(); });
+	run("name desc with dirs",      []{ test_sort_name_descending_with_dirs(); });
+	run("usage sort options",       []{ test_print_usage_contains_sort_options(); });
+	run("size asc equal size",      []{ test_sort_size_ascending_equal_size(); });
 
 	cout << "\n\033[1mSummary\033[0m\n";
 	cout << "  Passed: " << total_passed << "\n";
