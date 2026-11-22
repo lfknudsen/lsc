@@ -1,7 +1,7 @@
 # LSC
 
-Directory listing which computes and displays the size of files and subdirectories,
-categorized by type and colour-coded for quick scanning.
+A directory listing tool that computes and displays the size of files and subdirectories,
+categorised by type and colour-coded for quick scanning.
 
 ## Compile
 
@@ -33,14 +33,21 @@ msbuild test\lsc_tests.vcxproj /p:Configuration=Debug /p:Platform=x64
 ## Usage
 
 ```
-lsc [OPTIONS] [DIRECTORY]
-```
+lsc [OPTIONS] [DIRECTORY...]
 
-| Argument    | Description                                      |
-|-------------|--------------------------------------------------|
-| `DIRECTORY` | Directory to list (default: current directory)   |
-| `-h`        | Show help message and exit                       |
-| `--help`    | Show help message and exit                       |
+Options:
+  -h, --help            Show this help message and exit
+  -f, --files           List only regular files
+  -d, --dirs            List only directories
+  -A, --sort-name-desc  Sort by name descending (reverse alpha)
+  -s, --sort-size       Sort by size ascending (smallest first)
+  -S, --sort-size-desc  Sort by size descending (largest first)
+  -t, --sort-time       Sort by time ascending (oldest first)
+  -T, --sort-time-desc  Sort by time descending (newest first)
+
+Arguments:
+  DIRECTORY     One or more directories to list (default: current directory)
+```
 
 ## Dependencies
 
