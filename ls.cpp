@@ -36,6 +36,7 @@ LS_API void print_usage(ostream& out = cout) {
 		 << "\n"
 		 << "Options:\n"
 		 << "  -h, --help    Show this help message and exit\n"
+		 << "  -f, --files   List only regular files\n"
 		 << "\n"
 		 << "Arguments:\n"
 		 << "  DIRECTORY     Directories to list (default: current directory)\n";
@@ -98,11 +99,16 @@ LS_API string format_size(uintmax_t bytes) {
 int main(int argc, char** argv) {
 	// Parse command-line arguments: handle help flags, reject unknown options
 	vector<string> path_args{};
+	bool files_only = false;
 	for (int i = 1; i < argc; ++i) {
 		const string arg = argv[i];
 		if (arg == "-h" || arg == "--help") {
 			print_usage();
 			return 0;
+		}
+		if (arg == "-f" || arg == "--files") {
+			files_only = true;
+			continue;
 		}
 		if (arg[0] == '-') {
 			cerr << "Error: Unknown option: " << arg << "\n";
@@ -157,15 +163,17 @@ int main(int argc, char** argv) {
 		sort(others.begin(), others.end());
 
 		// Print directories in blue, others in magenta, files in default colour
-		cout << "\033[94m";
-		for (const auto& [size, name] : dirs) {
-			cout << right << setw(10) << format_size(size) << "  " << left << name << "\n";
+		if (!files_only) {
+			cout << "\033[94m";
+			for (const auto& [size, name] : dirs) {
+				cout << right << setw(10) << format_size(size) << "  " << left << name << "\n";
+			}
+			cout << "\033[0m" << "\033[95m";
+			for (const auto& [size, name] : others) {
+				cout << right << setw(10) << format_size(size) << "  " << left << name << "\n";
+			}
+			cout << "\033[0m";
 		}
-		cout << "\033[0m" << "\033[95m";
-		for (const auto& [size, name] : others) {
-			cout << right << setw(10) << format_size(size) << "  " << left << name << "\n";
-		}
-		cout << "\033[0m";
 		for (const auto& [size, name] : files) {
 			cout << right << setw(10) << format_size(size) << "  " << left << name << "\n";
 		}
