@@ -65,6 +65,8 @@ LS_API void print_usage(ostream& out = cout) {
   		<< "  -S, --sort-size-desc  Sort by size descending (largest first)\n"
   		<< "  -s, --sort-size       Sort by size ascending (smallest first)\n"
   		<< "  -A, --sort-name-desc  Sort by name descending (reverse alpha)\n"
+  		<< "  -T, --sort-time-desc  Sort by time descending (newest first)\n"
+  		<< "  -t, --sort-time       Sort by time ascending (oldest first)\n"
 		<< "\n"
 		<< "Arguments:\n"
 		<< "  DIRECTORY     Directories to list (default: current directory)\n";
@@ -132,6 +134,8 @@ int main(int argc, char** argv) {
 	bool sort_by_size_desc = false;
 	bool sort_by_size_asc = false;
 	bool sort_by_name_desc = false;
+	bool sort_by_time_desc = false;
+	bool sort_by_time_asc = false;
 	for (int i = 1; i < argc; ++i) {
 		const string arg = argv[i];
 		if (arg == "-h" || arg == "--help") {
@@ -156,6 +160,14 @@ int main(int argc, char** argv) {
 		}
 		if (arg == "-A" || arg == "--sort-name-desc") {
 			sort_by_name_desc = true;
+			continue;
+		}
+		if (arg == "-T" || arg == "--sort-time-desc") {
+			sort_by_time_desc = true;
+			continue;
+		}
+		if (arg == "-t" || arg == "--sort-time") {
+			sort_by_time_asc = true;
 			continue;
 		}
 		if (arg[0] == '-') {
@@ -237,6 +249,26 @@ int main(int argc, char** argv) {
 		});
 		sort(others.begin(), others.end(), [](const DirEntry& a, const DirEntry& b) {
 			return a.name > b.name;
+		});
+	} else if (sort_by_time_desc) {
+		sort(dirs.begin(), dirs.end(), [](const DirEntry& a, const DirEntry& b) {
+			return a.last_modified > b.last_modified;
+		});
+		sort(files.begin(), files.end(), [](const DirEntry& a, const DirEntry& b) {
+			return a.last_modified > b.last_modified;
+		});
+		sort(others.begin(), others.end(), [](const DirEntry& a, const DirEntry& b) {
+			return a.last_modified > b.last_modified;
+		});
+	} else if (sort_by_time_asc) {
+		sort(dirs.begin(), dirs.end(), [](const DirEntry& a, const DirEntry& b) {
+			return a.last_modified < b.last_modified;
+		});
+		sort(files.begin(), files.end(), [](const DirEntry& a, const DirEntry& b) {
+			return a.last_modified < b.last_modified;
+		});
+		sort(others.begin(), others.end(), [](const DirEntry& a, const DirEntry& b) {
+			return a.last_modified < b.last_modified;
 		});
 	} else {
 		sort(dirs.begin(), dirs.end());
