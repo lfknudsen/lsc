@@ -13,6 +13,13 @@ Or, open `lsc.sln` in Visual Studio 2022 and build the solution.
 
 The compiled binary is placed in `x64\Debug\lsc.exe`.
 
+## Tests
+
+```
+cl /std:c++17 /EHsc /I test test/tests.cpp /Fe:test/tests.exe
+.\test\tests.exe
+```
+
 ## Usage
 
 ```

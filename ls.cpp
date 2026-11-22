@@ -12,12 +12,18 @@
 using namespace std;
 namespace fs = std::filesystem;
 
+#ifdef LS_TEST
+	#define LS_API
+#else
+	#define LS_API static
+#endif
+
 struct DirEntry {
 	uintmax_t size;
 	string name;
 };
 
-static void print_usage(ostream& out = cout) {
+LS_API void print_usage(ostream& out = cout) {
 	out << "Usage: lsc [OPTIONS] [DIRECTORY...]\n"
 		 << "\n"
 		 << "List directory contents with sizes.\n"
@@ -29,7 +35,7 @@ static void print_usage(ostream& out = cout) {
 		 << "  DIRECTORY     Directories to list (default: current directory)\n";
 }
 
-static uintmax_t compute_size(const string& dir) {
+LS_API uintmax_t compute_size(const string& dir) {
 	uintmax_t total_size = 0ull;
 	for (fs::directory_entry entry : fs::directory_iterator(dir)) {
 		if (entry.is_symlink()) {
@@ -45,7 +51,7 @@ static uintmax_t compute_size(const string& dir) {
 	return total_size;
 }
 
-static string format_size(uintmax_t bytes) {
+LS_API string format_size(uintmax_t bytes) {
 	const char* units[] = { "B", "KB", "MB", "GB", "TB" };
 	int index = 0;
 	double size = static_cast<double>(bytes);
@@ -61,6 +67,8 @@ static string format_size(uintmax_t bytes) {
 	}
 	return oss.str();
 }
+
+#ifndef LS_TEST
 
 int main(int argc, char** argv) {
 	vector<string> path_args{};
@@ -139,3 +147,5 @@ int main(int argc, char** argv) {
 	}
 	return 0;
 }
+
+#endif // LS_TEST
