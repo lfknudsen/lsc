@@ -18,7 +18,7 @@ struct DirEntry {
 };
 
 static void print_usage(ostream& out = cout) {
-	out << "Usage: lsc [OPTIONS] [DIRECTORY]\n"
+	out << "Usage: lsc [OPTIONS] [DIRECTORY...]\n"
 		 << "\n"
 		 << "List directory contents with sizes.\n"
 		 << "\n"
@@ -26,7 +26,7 @@ static void print_usage(ostream& out = cout) {
 		 << "  -h, --help    Show this help message and exit\n"
 		 << "\n"
 		 << "Arguments:\n"
-		 << "  DIRECTORY     Directory to list (default: current directory)\n";
+		 << "  DIRECTORY     Directories to list (default: current directory)\n";
 }
 
 static uintmax_t compute_size(const string& dir) {
@@ -63,7 +63,7 @@ static string format_size(uintmax_t bytes) {
 }
 
 int main(int argc, char** argv) {
-	string dir = ".";
+	vector<string> path_args{};
 	for (int i = 1; i < argc; ++i) {
 		string arg = argv[i];
 		if (arg == "-h" || arg == "--help") {
@@ -75,7 +75,10 @@ int main(int argc, char** argv) {
 			print_usage(cerr);
 			return 1;
 		}
-		dir = arg;
+		path_args.push_back(arg);
+	}
+	if (path_args.empty()) {
+		path_args.push_back(".");
 	}
 
 	try {
@@ -94,15 +97,17 @@ int main(int argc, char** argv) {
 		vector<DirEntry> files{};
 		vector<DirEntry> dirs{};
 		vector<DirEntry> others{};
-		for (fs::directory_entry entry : fs::directory_iterator(dir)) {
-			if (entry.is_regular_file()) {
-				files.push_back({entry.file_size(), entry.path().filename().u8string()});
-			}
-			else if (entry.is_directory()) {
-				dirs.push_back({compute_size(entry.path().u8string()), entry.path().filename().u8string()});
-			}
-			else {
-				others.push_back({entry.file_size(), entry.path().filename().u8string()});
+		for (const string& dir : path_args) {
+			for (fs::directory_entry entry : fs::directory_iterator(dir)) {
+				if (entry.is_regular_file()) {
+					files.push_back({entry.file_size(), entry.path().filename().u8string()});
+				}
+				else if (entry.is_directory()) {
+					dirs.push_back({compute_size(entry.path().u8string()), entry.path().filename().u8string()});
+				}
+				else {
+					others.push_back({entry.file_size(), entry.path().filename().u8string()});
+				}
 			}
 		}
 		if (files.empty() && dirs.empty() && others.empty()) {
