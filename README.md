@@ -6,12 +6,24 @@ categorized by type and colour-coded for quick scanning.
 ## Compile
 
 ```
-msbuild lsc.vcxproj /p:Configuration=Debug /p:Platform=x64
+make
+```
+
+Or, build directly with MSBuild:
+
+```
+msbuild lsc.vcxproj /p:Configuration=Release /p:Platform=x64
 ```
 
 Or, open `lsc.sln` in Visual Studio 2022 and build the solution.
 
 ## Tests
+
+```
+make test
+```
+
+Or, compile and run the tests directly:
 
 ```
 msbuild test\lsc_tests.vcxproj /p:Configuration=Debug /p:Platform=x64
