@@ -29,19 +29,19 @@ static void print_usage() {
 }
 
 static uintmax_t compute_size(const string& dir) {
-	uintmax_t output = 0ull;
+	uintmax_t total_size = 0ull;
 	for (fs::directory_entry entry : fs::directory_iterator(dir)) {
 		if (entry.is_symlink()) {
 			continue;
 		}
 		if (entry.is_directory()) {
-			output += compute_size(entry.path().u8string());
+			total_size += compute_size(entry.path().u8string());
 		}
 		else {
-			output += entry.file_size();
+			total_size += entry.file_size();
 		}
 	}
-	return output;
+	return total_size;
 }
 
 static string format_size(uintmax_t bytes) {
