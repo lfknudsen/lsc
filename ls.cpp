@@ -35,10 +35,11 @@ LS_API void print_usage(ostream& out = cout) {
 		 << "List directory contents with sizes.\n"
 		 << "\n"
 		 << "Options:\n"
- 		<< "  -h, --help       Show this help message and exit\n"
- 		<< "  -f, --files      List only regular files\n"
- 		<< "  -d, --dirs       List only directories\n"
- 		<< "  -s, --sort-size  Sort by size (default: alphabetical)\n"
+ 		 << "  -h, --help            Show this help message and exit\n"
+ 		 << "  -f, --files           List only regular files\n"
+ 		 << "  -d, --dirs            List only directories\n"
+ 		 << "  -S, --sort-size-desc  Sort by size descending (largest first)\n"
+ 		 << "  -s, --sort-size       Sort by size ascending (smallest first)\n"
 		 << "\n"
 		 << "Arguments:\n"
 		 << "  DIRECTORY     Directories to list (default: current directory)\n";
@@ -103,7 +104,8 @@ int main(int argc, char** argv) {
 	vector<string> path_args{};
 	bool files_only = false;
 	bool dirs_only = false;
-	bool sort_by_size = false;
+	bool sort_by_size_desc = false;
+	bool sort_by_size_asc = false;
 	for (int i = 1; i < argc; ++i) {
 		const string arg = argv[i];
 		if (arg == "-h" || arg == "--help") {
@@ -118,8 +120,12 @@ int main(int argc, char** argv) {
 			dirs_only = true;
 			continue;
 		}
+		if (arg == "-S" || arg == "--sort-size-desc") {
+			sort_by_size_desc = true;
+			continue;
+		}
 		if (arg == "-s" || arg == "--sort-size") {
-			sort_by_size = true;
+			sort_by_size_asc = true;
 			continue;
 		}
 		if (arg[0] == '-') {
@@ -170,7 +176,7 @@ int main(int argc, char** argv) {
 		}
 
 		// Sort each category: by size if requested, otherwise alphabetically by name
-		if (sort_by_size) {
+		if (sort_by_size_desc) {
 			sort(dirs.begin(), dirs.end(), [](const DirEntry& a, const DirEntry& b) {
 				return a.size > b.size;
 			});
@@ -179,6 +185,16 @@ int main(int argc, char** argv) {
 			});
 			sort(others.begin(), others.end(), [](const DirEntry& a, const DirEntry& b) {
 				return a.size > b.size;
+			});
+		} else if (sort_by_size_asc) {
+			sort(dirs.begin(), dirs.end(), [](const DirEntry& a, const DirEntry& b) {
+				return a.size < b.size;
+			});
+			sort(files.begin(), files.end(), [](const DirEntry& a, const DirEntry& b) {
+				return a.size < b.size;
+			});
+			sort(others.begin(), others.end(), [](const DirEntry& a, const DirEntry& b) {
+				return a.size < b.size;
 			});
 		} else {
 			sort(dirs.begin(), dirs.end());
