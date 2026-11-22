@@ -62,7 +62,7 @@ LS_API string format_size(uintmax_t bytes) {
 	}
 	ostringstream oss;
 	if (index == 0) {
-		oss << bytes << " B";
+		oss << bytes << "  B";
 	} else {
 		oss << fixed << setprecision(2) << size << " " << units[index];
 	}
