@@ -1,4 +1,8 @@
+#define LS_TEST
 #include <fstream>
+#ifdef _WIN32
+#include <windows.h>
+#endif
 #include "../ls.cpp"
 
 #include "test.h"
@@ -10,15 +14,15 @@ using namespace test;
 // ---------------------------------------------------------------------------
 
 void test_format_size_zero() {
-	assert_eq("0  B", format_size(0), "format_size(0)");
+	assert_eq("0 B", format_size(0), "format_size(0)");
 }
 
 void test_format_size_bytes() {
-	assert_eq("123  B", format_size(123), "format_size(123)");
+	assert_eq("123 B", format_size(123), "format_size(123)");
 }
 
 void test_format_size_just_under_kb() {
-	assert_eq("1023  B", format_size(1023), "format_size(1023)");
+	assert_eq("1023 B", format_size(1023), "format_size(1023)");
 }
 
 void test_format_size_exact_kb() {

@@ -21,6 +21,7 @@ namespace fs = std::filesystem;
 struct DirEntry {
 	uintmax_t size;
 	string name;
+	bool operator<(const DirEntry& other) const { return name < other.name; }
 };
 
 LS_API void print_usage(ostream& out = cout) {
@@ -61,7 +62,7 @@ LS_API string format_size(uintmax_t bytes) {
 	}
 	ostringstream oss;
 	if (index == 0) {
-		oss << bytes << "  B";
+		oss << bytes << " B";
 	} else {
 		oss << fixed << setprecision(2) << size << " " << units[index];
 	}
@@ -123,11 +124,11 @@ int main(int argc, char** argv) {
 			return 0;
 		}
 
-		sort(dirs.begin(), dirs.end(), [](const DirEntry& a, const DirEntry& b) { return a.name < b.name; });
-		sort(files.begin(), files.end(), [](const DirEntry& a, const DirEntry& b) { return a.name < b.name; });
-		sort(others.begin(), others.end(), [](const DirEntry& a, const DirEntry& b) { return a.name < b.name; });
+	sort(dirs.begin(), dirs.end());
+	sort(files.begin(), files.end());
+	sort(others.begin(), others.end());
 
-		cout << "\033[94m";
+	cout << "\033[94m";
 		for (const auto& [size, name] : dirs) {
 			cout << right << setw(10) << format_size(size) << "  " << left << name << "\n";
 		}
