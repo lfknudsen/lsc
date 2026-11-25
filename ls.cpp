@@ -320,21 +320,22 @@ int main(int argc, char** argv) {
  				return a.name < b.name;
  			});
 
-# ifdef _WIN32
-		const char* bold = _isatty(_fileno(stdout)) ? "\033[1m" : "";
-		const char* blue = _isatty(_fileno(stdout)) ? "\033[94m" : "";
-		const char* magenta = _isatty(_fileno(stdout)) ? "\033[95m" : "";
-# else
-		const char* bold = isatty(fileno(stdout)) ? "\033[1m" : "";
-		const char* blue = isatty(fileno(stdout)) ? "\033[94m" : "";
-		const char* magenta = isatty(fileno(stdout)) ? "\033[95m" : "";
+#ifdef _WIN32
+		const bool shouldPrintColour = _isatty(_fileno(stdout));
+#else
+		const bool shouldPrintColour = isatty(fileno(stdout));
 #endif
+		const char* bold = shouldPrintColour ? "\033[1m" : "";
+		const char* blue = shouldPrintColour ? "\033[94m" : "";
+		const char* magenta = shouldPrintColour ? "\033[95m" : "";
 
+		if (shouldPrintColour) {
 		// Print header with a separator line to distinguish it from the entries
 		cout << bold << right << setw(10) << "Size" << "\033[0m" << "  "
 		     << bold << left << setw(16) << "Modified" << "\033[0m" << "  "
 		     << bold << left << "Name" << "\033[0m" << "\n"
 		     << "----------  " << string(16, '-') << "  " << string(10, '-') << "\n";
+		}
 
 		// Print directories in blue, others in magenta, files in default colour
 		if (!files_only) {
