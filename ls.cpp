@@ -9,8 +9,12 @@
 #include <sstream>
 #include <string>
 #include <thread>
+#include <stdio.h>
 #ifdef _WIN32
+	#include <io.h>
 	#include <windows.h>
+#else
+	#include <unistd.h>
 #endif
 
 using namespace std;
@@ -290,43 +294,53 @@ int main(int argc, char** argv) {
 			return 0;
 		}
 
- 	// Sort each category using the selected comparator
- 	if (sort_by_size_desc)
- 		sort_all(dirs, files, others, [](const DirEntry& a, const DirEntry& b) {
- 			return a.size > b.size;
- 		});
- 	else if (sort_by_size_asc)
- 		sort_all(dirs, files, others, [](const DirEntry& a, const DirEntry& b) {
- 			return a.size < b.size;
- 		});
- 	else if (sort_by_name_desc)
- 		sort_all(dirs, files, others, [](const DirEntry& a, const DirEntry& b) {
- 			return a.name > b.name;
- 		});
- 	else if (sort_by_time_desc)
- 		sort_all(dirs, files, others, [](const DirEntry& a, const DirEntry& b) {
- 			return a.last_modified > b.last_modified;
- 		});
- 	else if (sort_by_time_asc)
- 		sort_all(dirs, files, others, [](const DirEntry& a, const DirEntry& b) {
- 			return a.last_modified < b.last_modified;
- 		});
- 	else
- 		sort_all(dirs, files, others, [](const DirEntry& a, const DirEntry& b) {
- 			return a.name < b.name;
- 		});
+ 		// Sort each category using the selected comparator
+ 		if (sort_by_size_desc)
+ 			sort_all(dirs, files, others, [](const DirEntry& a, const DirEntry& b) {
+ 				return a.size > b.size;
+ 			});
+ 		else if (sort_by_size_asc)
+ 			sort_all(dirs, files, others, [](const DirEntry& a, const DirEntry& b) {
+ 				return a.size < b.size;
+ 			});
+ 		else if (sort_by_name_desc)
+ 			sort_all(dirs, files, others, [](const DirEntry& a, const DirEntry& b) {
+ 				return a.name > b.name;
+ 			});
+ 		else if (sort_by_time_desc)
+ 			sort_all(dirs, files, others, [](const DirEntry& a, const DirEntry& b) {
+ 				return a.last_modified > b.last_modified;
+ 			});
+ 		else if (sort_by_time_asc)
+ 			sort_all(dirs, files, others, [](const DirEntry& a, const DirEntry& b) {
+ 				return a.last_modified < b.last_modified;
+ 			});
+ 		else
+ 			sort_all(dirs, files, others, [](const DirEntry& a, const DirEntry& b) {
+ 				return a.name < b.name;
+ 			});
+
+# ifdef _WIN32
+		const char* bold = _isatty(_fileno(stdout)) ? "\033[1m" : "";
+		const char* blue = _isatty(_fileno(stdout)) ? "\033[94m" : "";
+		const char* magenta = _isatty(_fileno(stdout)) ? "\033[95m" : "";
+# else
+		const char* bold = isatty(fileno(stdout)) ? "\033[1m" : "";
+		const char* blue = isatty(fileno(stdout)) ? "\033[94m" : "";
+		const char* magenta = isatty(fileno(stdout)) ? "\033[95m" : "";
+#endif
 
 		// Print header with a separator line to distinguish it from the entries
-		cout << "\033[1m" << right << setw(10) << "Size" << "\033[0m" << "  "
-		     << "\033[1m" << left << setw(16) << "Modified" << "\033[0m" << "  "
-		     << "\033[1m" << left << "Name" << "\033[0m" << "\n"
+		cout << bold << right << setw(10) << "Size" << "\033[0m" << "  "
+		     << bold << left << setw(16) << "Modified" << "\033[0m" << "  "
+		     << bold << left << "Name" << "\033[0m" << "\n"
 		     << "----------  " << string(16, '-') << "  " << string(10, '-') << "\n";
 
 		// Print directories in blue, others in magenta, files in default colour
 		if (!files_only) {
 			for (const auto& [size, name, mtime] : dirs) {
 				cout << right << setw(10) << format_size(size) << "  "
-				     << left << setw(16) << mtime << "  " << "\033[94m"
+				     << left << setw(16) << mtime << "  " << blue
 				     << name << "\033[0m" << "\n";
 			}
 		}
@@ -340,7 +354,7 @@ int main(int argc, char** argv) {
 		if (!files_only && !dirs_only) {
 			for (const auto& [size, name, mtime] : others) {
 				cout << right << setw(10) << format_size(size) << "  "
-				     << left << setw(16) << mtime << "  " << "\033[95m"
+				     << left << setw(16) << mtime << "  " << magenta
 				     << name << "\033[0m" << "\n";
 			}
 		}
