@@ -77,16 +77,16 @@ LS_API void print_usage(ostream& out = cout) {
 		<< "  DIRECTORY     Directories to list (default: current directory)\n";
 }
 
-LS_API uintmax_t compute_size(const string& dir) {
+LS_API uintmax_t compute_size(const fs::path& dir) {
 	uintmax_t total_size = 0ull;
-	vector<string> subdirs;
+	vector<fs::path> subdirs;
 	// First pass: sum file sizes and collect subdirectory paths
 	for (const fs::directory_entry& entry : fs::directory_iterator(dir)) {
 		if (entry.is_symlink()) {
 			continue;
 		}
 		if (entry.is_directory()) {
-			subdirs.emplace_back(entry.path().u8string());
+			subdirs.emplace_back(entry.path());
 		}
 		else {
 			total_size += entry.file_size();
@@ -99,7 +99,7 @@ LS_API uintmax_t compute_size(const string& dir) {
 	else {
 		// Launch each subdirectory on a separate thread for parallel processing
 		vector<future<uintmax_t>> futures;
-		for (const string& sub : subdirs) {
+		for (const fs::path& sub : subdirs) {
 			futures.emplace_back(async(launch::async, compute_size, sub));
 		}
 		// Collect results from all threads and add to the running total
@@ -275,7 +275,8 @@ int main(int argc, char** argv) {
 		vector<DirEntry> dirs{};
 		vector<DirEntry> others{};
 		for (const string& dir : path_args) {
-			for (const fs::directory_entry& entry : fs::directory_iterator(dir)) {
+			const fs::path p = fs::path(dir);
+			for (const fs::directory_entry& entry : fs::directory_iterator(p)) {
 				const string name = entry.path().filename().u8string();
 				const string mtime = format_time(entry.last_write_time());
 				if (entry.is_regular_file()) {
