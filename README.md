@@ -20,14 +20,8 @@ Or, open `lsc.sln` in Visual Studio 2022 and build the solution.
 ## Tests
 
 ```
+make debug
 make test
-```
-
-Or, compile and run the tests directly:
-
-```
-msbuild test\lsc_tests.vcxproj /p:Configuration=Debug /p:Platform=x64
-.\tests.exe
 ```
 
 ## Usage
@@ -51,7 +45,7 @@ Arguments:
 
 ## Dependencies
 
-C++17 compliant compiler (MSVC with Visual Studio 2022).
+C++17 compliant compiler (e.g. MSVC with Visual Studio 2022).
 
 ## See also
 
