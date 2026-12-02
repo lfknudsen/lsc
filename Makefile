@@ -8,23 +8,27 @@ else
 endif
 
 # Targets
-TARGET = lsc.exe
-TEST_TARGET = test/tests.exe
+TARGET = x64\Release\lsc.exe
+TEST_TARGET = x64\Debug\lsc_tests.exe
 
 .PHONY: all test clean
 
 all: $(TARGET)
 
+test: $(TEST_TARGET)
+
 $(TARGET): ls.cpp
 ifeq ($(PLATFORM),windows)
-	msbuild lsc.vcxproj /p:Configuration=Debug /p:Platform=x64
+	msbuild lsc.vcxproj /p:Configuration=Release /p:Platform=x64
+	cd x64/Release; install lsc.exe
+
 else
 	c++ -std=c++17 -pthread ls.cpp -o lsc
 endif
 
 test: $(TEST_TARGET) | $(TARGET)
 ifeq ($(PLATFORM),windows)
-	$(TEST_TARGET)
+	.\$(TEST_TARGET)
 else
 	./lsc_tests
 endif
@@ -38,8 +42,7 @@ endif
 
 clean:
 ifeq ($(PLATFORM),windows)
-	-del /q $(TARGET)
-	-del /q $(TEST_TARGET)
+	-del /q $(TARGET) x64\Release\lsc.pdb $(TEST_TARGET) x64\Debug\lsc_tests.pdb
 else
 	rm -f lsc lsc_tests
 endif

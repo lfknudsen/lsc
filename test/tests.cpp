@@ -10,7 +10,7 @@
 // Helper to run the lsc executable and capture stdout, cross-platform
 static string run_lsc(const string& args) {
 #ifdef _WIN32
-	string cmd = "cmd /c \"lsc.exe " + args + "\"";
+	string cmd = "cmd /c \"x64\\Debug\\lsc.exe " + args + "\"";
 	FILE* pipe = _popen(cmd.c_str(), "r");
 #else
 	string cmd = "./lsc " + args;
@@ -856,7 +856,7 @@ void test_unknown_short_option_error() {
 	// Unknown short option should print error and usage to stderr
 	// We capture combined output to check for the error message
 #ifdef _WIN32
-	string cmd = "cmd /c \"lsc.exe -x 2>&1\"";
+	string cmd = "cmd /c \"x64\\Debug\\lsc.exe -x 2>&1\"";
 	FILE* pipe = _popen(cmd.c_str(), "r");
 #else
 	string cmd = "./lsc -x 2>&1";
@@ -900,7 +900,7 @@ void test_mixed_long_and_bundled_short() {
 void test_single_dash_rejected() {
 	// Bare "-" should be rejected as an unknown option
 #ifdef _WIN32
-	string cmd = "cmd /c \"lsc.exe - 2>&1\"";
+	string cmd = "cmd /c \"x64\\Debug\\lsc.exe - 2>&1\"";
 	FILE* pipe = _popen(cmd.c_str(), "r");
 #else
 	string cmd = "./lsc - 2>&1";
@@ -1141,7 +1141,7 @@ void test_multiple_directory_arguments() {
 void test_nonexistent_directory_error() {
 	// Non-existent directory should print error to stderr
 #ifdef _WIN32
-	string cmd = "cmd /c \"lsc.exe /nonexistent/path/that/does/not/exist 2>&1\"";
+	string cmd = "cmd /c \"x64\\Debug\\lsc.exe /nonexistent/path/that/does/not/exist 2>&1\"";
 	FILE* pipe = _popen(cmd.c_str(), "r");
 #else
 	string cmd = "./lsc /nonexistent/path/that/does/not/exist 2>&1";
