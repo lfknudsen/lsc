@@ -31,8 +31,9 @@ namespace fs = std::filesystem;
 struct DirEntry {
 	uintmax_t size;
 	string name;
+	string normalised_name;
 	string last_modified;
-	bool operator<(const DirEntry& other) const { return name < other.name; }
+	bool operator<(const DirEntry& other) const { return normalised_name < other.normalised_name; }
 };
 
 // Format a filesystem time point as "YYYY-MM-DD HH:MM"
@@ -280,13 +281,13 @@ int main(int argc, char** argv) {
 				const string name = entry.path().filename().u8string();
 				const string mtime = format_time(entry.last_write_time());
 				if (entry.is_regular_file()) {
-					files.push_back({entry.file_size(), name, mtime});
+					files.push_back({entry.file_size(), name, name, mtime});
 				}
 				else if (entry.is_directory()) {
-					dirs.push_back({compute_size(entry.path().u8string()), name, mtime});
+					dirs.push_back({compute_size(entry.path().u8string()), name, name, mtime});
 				}
 				else {
-					others.push_back({entry.file_size(), name, mtime});
+					others.push_back({entry.file_size(), name, name, mtime});
 				}
 			}
 		}
@@ -306,7 +307,7 @@ int main(int argc, char** argv) {
  			});
  		else if (sort_by_name_desc)
  			sort_all(dirs, files, others, [](const DirEntry& a, const DirEntry& b) {
- 				return a.name > b.name;
+ 				return a.normalised_name > b.normalised_name;
  			});
  		else if (sort_by_time_desc)
  			sort_all(dirs, files, others, [](const DirEntry& a, const DirEntry& b) {
@@ -340,21 +341,21 @@ int main(int argc, char** argv) {
 
 		// Print directories in blue, others in magenta, files in default colour
 		if (!files_only) {
-			for (const auto& [size, name, mtime] : dirs) {
+			for (const auto& [size, name, _, mtime] : dirs) {
 				cout << right << setw(10) << format_size(size) << "  "
 				     << left << setw(16) << mtime << "  " << blue
 				     << name << "\033[0m" << "\n";
 			}
 		}
 		if (!dirs_only) {
-			for (const auto& [size, name, mtime] : files) {
+			for (const auto& [size, name, _, mtime] : files) {
 				cout << right << setw(10) << format_size(size) << "  "
 				     << left << setw(16) << mtime << "  "
 				     << name << "\n";
 			}
 		}
 		if (!files_only && !dirs_only) {
-			for (const auto& [size, name, mtime] : others) {
+			for (const auto& [size, name, _, mtime] : others) {
 				cout << right << setw(10) << format_size(size) << "  "
 				     << left << setw(16) << mtime << "  " << magenta
 				     << name << "\033[0m" << "\n";
