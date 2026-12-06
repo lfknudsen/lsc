@@ -59,4 +59,4 @@ C++17 compliant compiler (MSVC with Visual Studio 2022).
 
 [Lsf](https://github.com/lfknudsen/lsf): A similar directory listing tool written in F#.
 
-[LS Plus](https://github.com/lfknudsen/ls_plus): Another minimal `ls` alternative written in C.
+[Lsr](https://github.com/lfknudsen/lsr): A similar directory listing tool written in Rust.
