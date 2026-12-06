@@ -10,7 +10,7 @@
 // Helper to run the lsc executable and capture stdout, cross-platform
 static string run_lsc(const string& args) {
 #ifdef _WIN32
-	string cmd = "cmd /c \"lsc.exe " + args + "\"";
+	string cmd = "cmd /c \"x64\\Debug\\lsc.exe " + args + "\"";
 	FILE* pipe = _popen(cmd.c_str(), "r");
 #else
 	string cmd = "./lsc " + args;
@@ -174,6 +174,27 @@ void test_compute_size_empty_subdir() {
 	fs::remove_all(tmp);
 }
 
+void test_compute_size_japanese_dirname() {
+	fs::path tmp = fs::temp_directory_path() / "「";
+	fs::create_directories(tmp / "empty_sub");
+	{
+		ofstream f(tmp / "fi」le.txt");
+		f.write("12345", 5);
+	}
+	assert_eq(5ull, compute_size(tmp), "dir with japanese name");
+	fs::remove_all(tmp);
+}
+
+void test_compute_size_latin_dirname() {
+	fs::path tmp = fs::temp_directory_path() / "héllo";
+	fs::create_directories(tmp / "émpty_sub");
+	{
+		ofstream f(tmp / "hüm.txt");
+		f.write("12345", 5);
+	}
+	assert_eq(5ull, compute_size(tmp), "dir with non-ASCII name");
+	fs::remove_all(tmp);
+}
 void test_compute_size_multiple_subdirs() {
 	// Triggers the multi-threading path (2+ subdirectories)
 	fs::path tmp = fs::temp_directory_path() / "lsc_test_multi_sub";
@@ -299,13 +320,13 @@ void test_files_flag_shows_only_files() {
 	fs::path tmp = fs::temp_directory_path() / "lsc_test_files_flag";
 	fs::create_directories(tmp / "subdir");
 	{
-		ofstream f(tmp / "file.txt");
+		ofstream f(tmp / "filé.txt");
 		f.write("hello", 5);
 	}
 	string output = run_lsc("--files \"" + tmp.u8string() + "\"");
 	fs::remove_all(tmp);
 	// Output should contain the file but not the directory
-	assert_true(output.find("file.txt") != string::npos, "output contains file.txt");
+	assert_true(output.find("filé.txt") != string::npos, "output contains filé.txt");
 	assert_true(output.find("subdir") == string::npos, "output does not contain subdir");
 }
 
@@ -354,7 +375,7 @@ void test_files_flag_empty_dir() {
 void test_dirs_flag_shows_only_dirs() {
 	// Create a temporary directory with a file and a subdirectory
 	fs::path tmp = fs::temp_directory_path() / "lsc_test_dirs_flag";
-	fs::create_directories(tmp / "subdir");
+	fs::create_directories(tmp / "subédir");
 	{
 		ofstream f(tmp / "file.txt");
 		f.write("hello", 5);
@@ -362,7 +383,7 @@ void test_dirs_flag_shows_only_dirs() {
 	string output = run_lsc("--dirs \"" + tmp.u8string() + "\"");
 	fs::remove_all(tmp);
 	// Output should contain the directory but not the file
-	assert_true(output.find("subdir") != string::npos, "output contains subdir");
+	assert_true(output.find("subédir") != string::npos, "output contains subédir");
 	assert_true(output.find("file.txt") == string::npos, "output does not contain file.txt");
 }
 
@@ -856,7 +877,7 @@ void test_unknown_short_option_error() {
 	// Unknown short option should print error and usage to stderr
 	// We capture combined output to check for the error message
 #ifdef _WIN32
-	string cmd = "cmd /c \"lsc.exe -x 2>&1\"";
+	string cmd = "cmd /c \"x64\\Debug\\lsc.exe -x 2>&1\"";
 	FILE* pipe = _popen(cmd.c_str(), "r");
 #else
 	string cmd = "./lsc -x 2>&1";
@@ -900,7 +921,7 @@ void test_mixed_long_and_bundled_short() {
 void test_single_dash_rejected() {
 	// Bare "-" should be rejected as an unknown option
 #ifdef _WIN32
-	string cmd = "cmd /c \"lsc.exe - 2>&1\"";
+	string cmd = "cmd /c \"x64\\Debug\\lsc.exe - 2>&1\"";
 	FILE* pipe = _popen(cmd.c_str(), "r");
 #else
 	string cmd = "./lsc - 2>&1";
@@ -1141,7 +1162,7 @@ void test_multiple_directory_arguments() {
 void test_nonexistent_directory_error() {
 	// Non-existent directory should print error to stderr
 #ifdef _WIN32
-	string cmd = "cmd /c \"lsc.exe /nonexistent/path/that/does/not/exist 2>&1\"";
+	string cmd = "cmd /c \"x64\\Debug\\lsc.exe /nonexistent/path/that/does/not/exist 2>&1\"";
 	FILE* pipe = _popen(cmd.c_str(), "r");
 #else
 	string cmd = "./lsc /nonexistent/path/that/does/not/exist 2>&1";
@@ -1216,6 +1237,8 @@ int main() {
 	run("multiple files",       []{ test_compute_size_multiple_files(); });
 	run("nested directories",   []{ test_compute_size_nested_dirs(); });
 	run("empty subdirectory",   []{ test_compute_size_empty_subdir(); });
+	run("subdirectory with wide-char name",   []{ test_compute_size_japanese_dirname(); });
+	run("subdirectory with latin-char name",   []{ test_compute_size_latin_dirname(); });
 	run("multiple subdirectories", []{ test_compute_size_multiple_subdirs(); });
 	run("skips symlinks",          []{ test_compute_size_skips_symlinks(); });
 	run("deep nesting",            []{ test_compute_size_deep_nesting(); });
